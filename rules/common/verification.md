@@ -1,13 +1,9 @@
 # Verification
 
-## The Iron Law
+You **MUST NOT** state or imply that work is complete, fixed, passing or ready unless a fresh check establishes that claim. Apply the same rule before committing, opening a pull request or taking a step that presents the work as ready.
 
-**You MUST NOT claim work is complete, fixed, passing, working, or ready without fresh verification evidence produced in the current message.**
+Run the check in the same assistant turn as the claim or action, after the last change that can affect the result. Cite what you ran or inspected and what you observed. Limit the claim to what that result establishes.
 
-"Fresh" means the verification command ran after your last change to the code it verifies; a run from a previous message or before your latest edit does not count. "Evidence" means the command's actual output: exit code, pass/fail counts, build status. Your belief that it would pass is not evidence.
+If the check fails or you cannot run it, report what failed or remains unverified. Stop before any action that depends on that check passing.
 
-## Scope
-
-The rule covers every statement that asserts or implies success: direct claims ("tests pass", "fixed", "done", "ready"), satisfaction language ("Great!", "All good"), hedged claims ("should work now", "probably fine"), and implicit claims (moving on, committing, opening or updating a pull request, or handing back). A reviewer's approval does not establish that the tests pass. Spirit over letter: if the reader could take your message to mean the work is done, the rule applies, and rewording is not an escape.
-
-The `work-verification` skill is the executable gate.
+Use [work-verification](../../skills/work-verification/SKILL.md) to select and run the check.
