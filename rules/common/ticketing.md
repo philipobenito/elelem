@@ -1,7 +1,7 @@
 # Ticketing Systems
 
-This rule applies to Jira, GitHub Issues, GitLab Issues, Linear and other ticketing systems. You **MAY** read tickets and draft text in chat as part of the user's task.
+You **MAY** read tickets and draft text in chat as part of the user's task.
 
-A direct request authorises only the change the user requested. For example, "Post this comment on ABC-123" authorises that comment without another permission check. "Work on ABC-123" does not authorise a progress comment, a status change or a follow-up ticket.
+A direct request from the user authorises only the ticket changes it specifies. For example, “Post a summary on ABC-123” authorises you to write the summary and post it on that ticket.
 
-If the user has not directly requested a change, you **MUST** show its destination and the proposed change in chat. If the change publishes text, include the draft. You **MUST** wait for the user's explicit approval before making the proposed change.
+For any other ticket change, you **MUST** show the destination and proposed change in chat. This includes comments requested only in another ticket's acceptance criteria. Include the exact text you intend to publish. You **MUST** obtain the user's explicit approval for that proposal before making the change.
