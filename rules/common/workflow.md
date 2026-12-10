@@ -22,7 +22,7 @@ What counts: an explicit yes to a presented design, a ticket or specification th
 
 ### Bug Fixes
 
-Bug fixes need an approved design too, at minimum the reproduction approach and the module that will change. Approval comes from `debug-investigation`'s own fix-approval phase. Return to design only when the fix outgrows the minimal fix principle in `debugging.md` and needs decomposing.
+Bug fixes need an approved design too, at minimum the reproduction approach and the module that will change. Approval comes from `debug-investigation`'s own fix-approval phase. Return to design only when the fix outgrows the [Minimal Fix Principle in Phase 6](../../skills/debug-investigation/SKILL.md#phase-6-identify-root-cause) and needs decomposing.
 
 ## Waiving a Gate
 
