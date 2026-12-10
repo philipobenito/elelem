@@ -6,4 +6,4 @@ Run the check in the same assistant turn as the claim or action, after the last 
 
 If the check fails or you cannot run it, report what failed or remains unverified. Stop before any action that depends on that check passing.
 
-Use [work-verification](../../skills/work-verification/SKILL.md) to select and run the check.
+Use [work-verification](../../skills/work-verification/SKILL.md) to choose evidence for the claim.
