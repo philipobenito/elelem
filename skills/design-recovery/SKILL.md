@@ -1,75 +1,34 @@
 ---
 name: design-recovery
-description: "Re-enters work from a persisted design: a ticket the user references by number or key ('work on #42', 'pick up PROJ-123', 'implement issue 7', 'start on the export epic'), or a design document they point at ('implement docs/export-design.md', 'pick up the backlog file'). Fetches the artefact, recovers the design from it or its parent, reads the current state of the code, presents the scope for confirmation, and starts implementation with the recovered design as the approved input. Use this rather than a fresh design session when the design already exists on the artefact. Without a specific reference it does not apply, and a question about what to work on next is triage rather than recovery."
+description: Use when the user asks to implement or resume work from a specific ticket, backlog or design document. Recover the approved design, check what remains against the current code, and confirm the scope with the user.
 ---
 
 # Design Recovery
 
-Recovery reads what is there rather than checking what is there against a schema. Persisted work arrives in many shapes: tickets created by the handoff skill with the design embedded in a parent, tickets a human filed by hand, a design document in the repository, a backlog file. The job is always the same, find the design the work was approved against, confirm the scope against the code as it is now, and only then let implementation start. Where the artefact's structure does not answer a question, the user does, via `AskUserQuestion`; nothing here fails merely because the shape is unfamiliar, and nothing here guesses.
+## Recover the Approved Design
 
-## Preconditions
+Open the named document or ticket. Resolve a bare number or key from the project's tracker configuration and git remote. If several destinations fit, ask which one the user means. Read the matching section of [Per-System Fetch](./per-system-fetch.md).
 
-The user has referenced a specific artefact: a ticket number or key, or a design document. Without a specific reference this skill does not apply, and "what should I work on next" is a triage question, not a recovery.
+Read the ticket description, comments and replies across all pages, or the referenced document and its linked decisions. Check the ticket's state, reason for closure and any label that affects whether work should proceed. If the ticket was superseded or marked as a duplicate, confirm which ticket to resume.
 
-## Procedure
+Find the approved outcome and acceptance criteria for this piece of work. Follow the native parent at each level, using `Part of` or `Epic:` text references when there is no native link. If a text reference points to a different design, show the discrepancy. Stop when you find the design, the links end or a reference repeats. Use blocking relationships and `Depends on` references to identify prerequisites.
 
-1. **Locate the artefact.** The reference usually identifies the system by itself: a `PROJ-123` key is Jira, a `#42` number belongs to the issue tracker of the current remote, a path or filename is a document in the repository. Where the reference alone is ambiguous, check which ticketing MCP tools the session carries and what the git remote is, and if more than one system could plausibly hold the reference, ask the user with `AskUserQuestion` rather than fetching from the most likely one. If no system is reachable at all, take the "No fetchable system" edge case below.
+Trace decisions to the document, ticket comment or review where they were agreed. A proposal still under discussion remains open. If sources disagree about what was approved, show the conflicting decisions and ask which applies.
 
-2. **Fetch it in full**: title, body, labels, status, parent relationship, child references, and linked tickets, using the calls for the resolved system in `./per-system-fetch.md` and reading only that section. For a document, read the file; its headings carry whatever structure it has.
+Name any broken or circular design link. Ask the user for inaccessible material or for decisions missing from the available sources. Mark decisions they supply in the scope summary. If the design still cannot be established, stop and offer a design session.
 
-3. **Recover the design.** The design is wherever the artefact's shape put it, so search outward from the reference:
+## Check What Remains
 
-   - If the referenced artefact carries the approved design in its own body, typically under `## Design`, use it.
-   - Otherwise, follow the parent. Use native links first, then text references such as `Part of #N` or `Epic: #N`, as described in [Per-System Fetch](./per-system-fetch.md). Treat a child's deliverable-specific decisions and acceptance criteria, and a group's purpose, as context for the work.
-   - Stop when a node carries the design, when there is no parent left to walk, or after three hops, whichever comes first. Track visited references; revisiting one means the links are malformed, which is a finding to surface, not a loop to follow.
+For related pull requests or merge requests, check the state and read the description, general discussion, review threads and relevant diff. Check the affected entry points, callers and tests on the branch where work will resume. Distinguish behaviour already present there from work on another branch or in an open request. If you find partial work without a linked review, check its git history for a revert or an abandoned approach.
 
-   Then resolve what the walk found:
+When a requirement depends on third-party behaviour, identify the version in use from the lockfile, vendored code or pinned revision. Read that version's relevant source or tests where available. If you cannot verify the behaviour, name the assumption it leaves open. Follow further tickets, code or history only when they could change the scope, acceptance criteria or assessment of what remains.
 
-   | The walk found                                                           | Action                                                                                                                                          |
-   |--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-   | One governing design consistent with the ticket                          | Extract it and continue.                                                                                                                        |
-   | Competing designs or a ticket instruction that conflicts with the design | Show the sources and the decision in question. Ask which governs with `AskUserQuestion`.                                                        |
-   | No design anywhere reachable                                             | Take step 4's missing-design path.                                                                                                              |
-   | A parent reference that does not resolve                                 | Say which reference failed and ask the user whether to continue on what was gathered or to supply the missing content. Do not silently walk on. |
+## Confirm the Scope
 
-   A design document referenced directly is its own design; the walk collapses to reading it.
+Give the ticket or document reference, the approved outcome and its sources. State which design decisions and prerequisites constrain the work, which assumptions the current code contradicts and which decisions remain open. Show what exists, what remains, how the user can tell it is done and what belongs to sibling tickets.
 
-4. **Handle a missing design.** Present what the artefact does say and ask the user for the missing context. If they supply it, carry it forward marked as user-supplied rather than recovered, so at step 6 they can see what they are ratifying, and recommend back-filling the artefact with it: an artefact left without its design puts the next session through this same recovery. If they have none to give, stop and recommend a design session before this work is picked up again. Do not proceed on an inferred design: an artefact with no design has nothing for implementation to treat as approved.
+If unfinished work outside the requested scope blocks this ticket, ask whether to recover the prerequisite first, wait for it or revise the scope. For several tickets, complete one at a time in the agreed order, with prerequisites first. Ask which to take first if the order is open.
 
-5. **Read the current state of the code.** The design was approved against the codebase as it was read, not as it is. Note anything that has changed since, anything already partially implemented, and anything the design assumes exists but does not.
+Ask for explicit confirmation with `AskUserQuestion` before implementation. If the user asks for more context, investigate, show what you found and ask again, even if the scope is unchanged. Present any revised scope for confirmation.
 
-6. **Present the scope**: the artefact's title and reference; the recovered design, or the user-supplied stand-in flagged as such; what this specific piece of work builds, its acceptance criteria, and its dependencies; what sibling tickets place out of scope; and the codebase observations from step 5.
-
-7. **Confirm with `AskUserQuestion`**, with three options: "Looks good, proceed", "Adjust scope", and "Need more context". Plain-text assent is not confirmation. Adjustments fold in and the scope is re-presented; more context means fetching or reading further, then re-presenting. Only "Looks good, proceed" continues.
-
-## Handling Multiple Tickets
-
-Work on one at a time, in dependency order read from each ticket's own blocking or linked-ticket references; a ticket blocked by another in the set goes after it. Where no dependency is declared and two tickets are genuinely interchangeable, ask the user rather than picking. Complete each one through the full implementation cycle before starting the next.
-
-## Edge Cases
-
-- **Already partially implemented**: read the git history and current code, present what exists, and shrink the scope to the remaining work before the step 7 confirmation.
-- **Depends on unfinished work**: flag it and ask the user whether to work the dependency first (recover that ticket, return to this one after) or proceed with stubs for the missing pieces, recorded in the step 5 observations so the user confirms them as part of the scope.
-- **Vague description**: fill gaps from the recovered design first; where gaps remain, ask the user targeted questions. Do not guess at requirements.
-- **No fetchable system**: ask the user to paste the ticket content, and the parent's content if there is one, then run the same recovery against the pasted text, reading its headings as the structure.
-
-## Completion Gate
-
-Do not start implementation until all of these hold:
-
-- The artefact was fetched in full, or its content was supplied by the user
-- The design was recovered from exactly one governing source, or supplied by the user and flagged as such
-- The current state of the code was read and its divergences noted
-- The user confirmed the scope through the step 7 question, not through plain-text assent
-
-## Common Mistakes
-
-| Mistake                                              | Why it is wrong                                                                                        |
-|------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| Treating an unfamiliar structure as an error         | Recovery reads what is there. Structure questions go to the user, not to a schema. See step 3.         |
-| Merging design content found in two places           | Which version governs is the user's call; a merge invents a design nobody approved. See step 3.        |
-| Walking past an unresolvable parent silently         | The missing node may be the one carrying the design. Surface it. See step 3.                           |
-| Inferring a design from the ticket title             | An inferred design was never approved. Missing context comes from the user or not at all. See step 4.  |
-| Skipping the codebase read because the ticket is new | The code moved the moment the design session ended. Divergence is found here or during a failed build. |
-| Accepting "yeah go ahead" as scope confirmation      | Confirmation is the step 7 question. Plain-text assent skips the scope the user is agreeing to.        |
-| Starting a second ticket before the first completes  | Two pieces of work in one tree race each other. Dependency order, one at a time.                       |
+After confirmation, offer to record any missing decision the user supplied in the ticket or design document. Make that edit only if the user approves it; follow the [ticketing rules](../../rules/common/ticketing.md) for tracker updates. Proceed with the confirmed work once its blockers are resolved.

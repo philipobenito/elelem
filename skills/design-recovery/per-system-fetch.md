@@ -1,31 +1,23 @@
 # Per-System Fetch
 
-**Load model**: this file is **not** always in context. `./SKILL.md` loads it at step 2, once the reference has been resolved to a system. Read the section for that system and skip the rest; the others describe APIs this run will not call.
-
-Each section covers both halves of what recovery needs: the call that fetches a ticket, and the mechanism the design walk follows to reach its parent. Parents are found through the system's native mechanism wherever one exists; body-text references (`Part of #N`, `Epic: #N`) are the fallback for paths with no native link, and each section says which those are.
-
 ## GitHub Issues
 
-With GitHub MCP, use `issue_read` with `get` for the issue, `get_parent` for its parent and `get_sub_issues` for its children. With `gh issue view <number> --json title,body,labels,state,milestone,projectItems`, add `parent,subIssues` when supported. For CLI versions without those fields, use `gh api` with the [sub-issue endpoints](https://docs.github.com/en/rest/issues/sub-issues): `GET /repos/{owner}/{repo}/issues/{number}/parent` and `GET /repos/{owner}/{repo}/issues/{number}/sub_issues`.
+Use `issue_read` with `get`, `get_comments`, `get_parent` and `get_sub_issues` as needed. Check closing pull requests and cross-references on the issue timeline for related work.
 
-Follow the native parent first, then `Part of` or `Epic:` references in the body when there is no native link.
+With `gh issue view <url> --json`, request `title,body,state,stateReason,labels` and the supported relationship fields (`parent`, `subIssues`, `blockedBy`, `closedByPullRequestsReferences`). Check `gh issue view --help` for available fields. Use `gh api --paginate` for comments, timeline events and, when `blockedBy` is unavailable, `repos/OWNER/REPO/issues/NUMBER/dependencies/blocked_by`. The [sub-issue endpoints](https://docs.github.com/en/rest/issues/sub-issues) expose parents and children.
 
 ## Jira
 
-With Atlassian MCP tools: `getJiraIssue` with the issue key. The response includes the `parent` and `epic` fields natively, and the issue type (Epic, Story, Task) is useful context for what a node is likely to carry.
-
-**Parent**: follow the `parent` or `epic` field on `getJiraIssue`. If neither is set, follow the `Part of <key>` reference in the body when present.
+Use `getJiraIssue` for the description, parent or epic association and issue links. Check the direction of blocking links. Read all pages of [issue comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/#api-rest-api-3-issue-issueidorkey-comment-get). Follow review links from the discussion or the development integration when available.
 
 ## GitLab Issues
 
-Use GitLab MCP or `glab api graphql` to fetch the work item in its project or group namespace. Read its description and the parent and children from the [Work Items API](https://docs.gitlab.com/api/graphql/epic_work_items_api_migration_guide/) hierarchy. On instances without the work item hierarchy, read the epic association. For project issues, `glab issue view <number>` also provides the description. Follow `Part of` or `Epic:` references there when the item has no native parent.
+Use GitLab MCP or `glab api graphql` to read the work item and its [hierarchy](https://docs.gitlab.com/api/graphql/epic_work_items_api_migration_guide/) in its project or group. Use the epic association on instances without work item hierarchy support. For project issues, read `discussions` for threads and replies, `links` for blockers, and [`related_merge_requests`](https://docs.gitlab.com/api/issues/#list-all-merge-requests-related-to-an-issue) for changes. These endpoints are relative to `GET /projects/:id/issues/:issue_iid`.
 
 ## Linear
 
-With Linear MCP tools. The response includes the `parent` field.
-
-**Parent**: the `parent` field on the issue; body-text references where a workspace was populated without nesting.
+Use `get_issue` with relations to find the parent and blockers. Fetch the discussion with `list_comments`. Check issue attachments and links in the discussion for related reviews or design documents.
 
 ## Markdown Document
 
-A document needs no fetch call: read the file. Its heading structure is the shape, and the walk collapses to reading it. Where the document was written by the handoff skill, the file body carries the design under `## Design` and each ticket is a heading inside `## Tickets`, with grouping expressed by heading nesting; a hand-written document may use any structure, and its headings are read for what they say rather than matched against that template.
+In a handoff backlog, read `## Design` and the requested entry under `## Tickets` for its deliverable, acceptance criteria and named prerequisites. For other documents, follow the sections and references that define the requested work.
