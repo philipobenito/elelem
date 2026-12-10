@@ -13,7 +13,7 @@ Runs a holistic pass over a consolidated design summary, catches what section-by
 
 Self-contained is the whole precondition. A summary missing a section is not a precondition failure, it is a Completeness issue and the reviewer's job to find. Checking sections off a list here would review the design twice and reach the reviewer's verdict without the reviewer.
 
-**A caller.** This skill runs at step 6 of `design-dialogue`, never on its own or against a design the user has not worked through. The inline design path below the design threshold deliberately does not invoke it: the user approves the short statement directly and is themselves the reviewer.
+**A caller.** [Design dialogue](../design-dialogue/SKILL.md) invokes this review after the design summary is consolidated and before final user approval. Below the design threshold, the user approves the short statement directly.
 
 ## What This Skill May Change
 

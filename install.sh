@@ -600,11 +600,8 @@ run_claude_install() {
 # a "^" prefix anchors the pattern at the start of a line. Text containing a
 # tab or newline cannot be used.
 OPENCODE_SUBST_FROM=(
-  '`EnterPlanMode` and `ExitPlanMode` are deferred tools in some sessions, so load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first'
-  'release plan mode via `ExitPlanMode` carrying the approved summary'
-  'so the call releases the session rather than asking again'
-  'then `ExitPlanMode` carrying the summary.'
-  'Plan mode was released via `ExitPlanMode`'
+  'Enter plan mode with `EnterPlanMode`; if the tools are deferred, load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first'
+  'use `ExitPlanMode` with the approved summary'
   'reading the values the `Agent` tool'"'"'s `model` parameter accepts'
   '^Agent (general-purpose):'
   '^Agent:'
@@ -613,11 +610,8 @@ OPENCODE_SUBST_FROM=(
   '`Agent`'
 )
 OPENCODE_SUBST_TO=(
-  'OpenCode has no plan-mode tools, so ask the user to switch to the Plan agent (Tab) first'
-  'release plan mode by asking the user to switch back to the Build agent (Tab), restating the approved summary'
-  'so the switch hands the session over rather than asking for approval again'
-  'then ask the user to switch back to the Build agent (Tab), restating the summary.'
-  'Plan mode was released by the user switching back to the Build agent'
+  'Ask the user to switch to the Plan agent (Tab) before designing unless it is already active'
+  'ask the user to switch back to the Build agent (Tab) and wait for the switch'
   'running `opencode models` with the `shell` tool, which lists every available model, one per line'
   'task (general):'
   'task:'

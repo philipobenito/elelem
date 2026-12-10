@@ -91,8 +91,10 @@ test_substitutions_produce_the_opencode_forms() {
     || { _fail "$name" "work-review-request should enumerate models via opencode models"; return; }
   grep -qF '`question`' "$base/skills/design-dialogue/SKILL.md" \
     || { _fail "$name" "design-dialogue should ask through \`question\`"; return; }
-  grep -qF 'Plan agent (Tab)' "$base/skills/design-dialogue/SKILL.md" \
-    || { _fail "$name" "design-dialogue should describe plan mode as the Plan agent"; return; }
+  grep -qF 'Plan agent (Tab) before designing' "$base/skills/design-dialogue/SKILL.md" \
+    || { _fail "$name" "design-dialogue should enter the Plan agent before designing"; return; }
+  grep -q 'After approval,.*Build agent (Tab).*wait for the switch' "$base/skills/design-dialogue/SKILL.md" \
+    || { _fail "$name" "design-dialogue should wait for the switch to Build after approval"; return; }
 
   _pass "$name"
 }
