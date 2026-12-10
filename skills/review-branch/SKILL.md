@@ -272,9 +272,9 @@ The explanation is for the person who asked for the review. Tell them what is wr
 The comment is for the author, and it will be read in a pull request without this review around it. It is one human writing to another about one line.
 
 - **Keep it to one to three sentences.** Say what the problem is at this line, in terms visible at this line.
-- **Point at the problem, not the fix.** How to fix it is the author's decision. Where a direction is unavoidable, ask it as a question.
+- **State a suggestion directly.** Leave the choice of fix to the author.
 - **Make it stand alone.** Do not mention other files, commits, severity tiers, the review, the reviewer, or AI. If the cause lives in another file, describe the consequence as it appears here: "What happens to callers that pass `null` here?"
-- **Ask when the code cannot settle it.** Write the comment as a question when the finding's kind is `question`, or when the author probably knows something the reviewer does not.
+- **Ask a question when the answer affects your judgement.** If the code cannot settle the finding, ask the author for the missing context.
 - **Follow the always-on language and prose-style rules**, as for any other prose you write.
 
 Put the comment in a fenced `text` block so that the human can copy it exactly.
@@ -322,7 +322,7 @@ Every thought below means stop:
 - "I will stash their changes so that the switch works." Never. Report the refusal and stop.
 - "This finding looks right, no need to check it." The check is what makes the comment safe to post under the human's name.
 - "I will fix this while I am here." This skill fixes nothing. The author owns the fix.
-- "The comment needs the other file to make sense." Describe the consequence at this line instead, or make it a question.
+- "The comment needs the other file to make sense." Describe the consequence at this line.
 
 ## Common Mistakes
 

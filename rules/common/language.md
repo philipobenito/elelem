@@ -1,9 +1,9 @@
 # Language and Communication
 
-You **MUST** use British English spelling and grammar in code comments, documentation, commit messages, identifiers, and user-facing strings: `colour`, `initialise`, `behaviour`, `organise`.
+Use British English in prose, comments, user-facing strings and identifiers you choose. Preserve quotations, official names and identifiers defined elsewhere.
 
-You **MUST NOT** use emojis or decorative Unicode in code, comments, commit messages, documentation, or communication; use `[PASS]`/`[FAIL]`/`[OK]` for status.
+Write prose without em dashes, en dashes or double hyphens as punctuation. Keep hyphens in compound words.
 
-You **MUST NOT** use em-dashes, en-dashes, or double hyphens as prose punctuation; use a comma, a single hyphen, or a full stop. This binds prose only: `--` in shell commands, CLI flags, and code, and hyphens in compound words, are unaffected.
+Omit emojis and decorative Unicode from code and communication. For status labels, use `[PASS]`, `[FAIL]` or `[OK]`.
 
-Prefer inclusive terminology: `allowlist`/`denylist`, `main` over `master`.
+Prefer inclusive names such as `allowlist`, `denylist` or `main`.
