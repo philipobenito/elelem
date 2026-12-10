@@ -28,7 +28,7 @@ Content has exactly one canonical home. Finding the same content in two or more 
 
 Where canonical content must reach a dispatched agent, embed a placeholder in the skill's `SKILL.md` prompt template. Fill it at dispatch from the canonical source. For example, `design-review` uses its own category table. Two placeholders use always-on rules:
 
-- `[SEVERITY_TABLE]`: `work-review-request` and `review-branch` use the severity table in `rules/common/code-review.md`.
+- `[SEVERITY_TABLE]`: `work-review-request` uses the severity table in `rules/common/code-review.md`.
 - `[TEST_VALUE_RULE]`: `work-tdd` uses the Meaningful Assertions section of `rules/common/testing.md` for its auditor.
 
 ## Where New Content Belongs
