@@ -13,7 +13,7 @@ Who gave the feedback decides how much verification it needs. Severity does not:
 
 ### From Your Human Partner
 
-Trusted. Skip codebase verification and go straight to clarifying scope where it is unclear, then implement. Performative agreement, thanks, and "you're absolutely right" remain forbidden.
+Trusted. Skip codebase verification and go straight to clarifying scope where it is unclear, then implement.
 
 Where the partner's instruction conflicts with something you observed in the code, state the observation and ask. Silently reinterpreting an instruction to fit what you found is the failure mode here, and it produces a change neither of you intended.
 
@@ -37,7 +37,7 @@ Where a suggestion conflicts with an architectural decision your human partner p
 
 5. **Stop and ask if anything is genuinely unclear.** Ask about every unclear item at once, and implement nothing, including the items you do understand. Review items are frequently related, so an implementation built on partial understanding produces a wrong implementation that also looks like progress.
 
-6. **Respond per item**: the fix you will make and where, the question you need answered, or the technical reason you are pushing back. The forbidden responses in the always-on code review rules, performative agreement, gratitude, "you're absolutely right", apply to every item.
+6. **Respond to each item** using [Using Review Evidence](../../rules/common/code-review.md#using-review-evidence).
 
 7. **Implement in severity order**: blocking issues first, then simple fixes, then complex ones. Test each fix individually and confirm no regressions before starting the next. A batch of fixes verified only at the end cannot tell you which one broke something.
 
@@ -116,7 +116,7 @@ A Minor item needs a stated reason, not a cited test or version constraint. "It 
 
 You pushed back on a suggestion. After further checking, the reviewer was right.
 
-Correct: "Verified. You were right: `foo()` does propagate the cancellation token when called from the async path. My initial reading missed the wrapper in `bar.ts:88`. Implementing."
+Correct: "`foo()` propagates the cancellation token through the wrapper at `bar.ts:88`. My initial reading missed that path."
 
 Forbidden: long apology, re-litigation of why you pushed back, over-explanation.
 
@@ -137,7 +137,6 @@ Every thought below means stop:
 - "Pushing back will look like I am making excuses." Silence on a suggestion you believe is wrong is forbidden. Cite the file, the test, or the version constraint and the reasoning stands on its own.
 - "This one is obviously Minor, I will fix it while I am here." Say so: name the item and the fix. Silent scope growth is what the severity tiers exist to make visible.
 - "It is only Minor, so it can wait." Minor lowers the evidence bar for pushback. It does not make deferral the default. Assess the item: fix it where the fix makes sense, otherwise push back and state the reason.
-- You are about to write "good catch", "great point", or any form of thanks. Delete it and state the fix instead. The fix in the code is the acknowledgement.
 
 ## Common Mistakes
 

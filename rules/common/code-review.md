@@ -2,11 +2,13 @@
 
 ## Mandatory Reviews
 
-You **MUST** request a review before handing back an implementation as complete, merging to main, opening a pull request, or declaring a major feature complete. You **MUST NOT** skip a review because the change "is simple", "is small", "is obvious", or "was tested locally"; no such exemption exists. `work-review-request` requests one; `work-review-receive` processes incoming feedback from any source.
+You **MUST** request an independent review before hand-off, merge to main, opening a pull request, or declaring a major feature complete. Size, apparent simplicity and passing tests do not exempt a change. Ask the reviewer what the implementation missed and what evidence challenges a decision that matters to the agreed goal.
 
-## Forbidden Responses to Feedback
+## Using Review Evidence
 
-You **MUST NOT** respond to review feedback with performative, gratitude, or agreement language, whether or not the feedback is correct: "You're absolutely right", "great point", "good catch", "thanks", and all paraphrases are banned. Restate the requirement in your own words, ask a specific clarifying question, push back with technical reasoning, or state the fix and its location. The fix in the code is the acknowledgement; performative language is compliance theatre.
+Respond to the substance of the feedback with evidence, a fix or a question, without thanks or declarations of agreement.
+
+As the implementer, check the evidence against the original goal and the affected code. When new evidence challenges a design decision, you **MUST** reassess it. If a better option emerges, recommend it and explain its benefit and cost, even if the reviewer never suggested it. If you retain the original choice, explain why it still fits. If your recommendation changes the approved design, you **MUST** ask the user before implementing it.
 
 ## Severity Discipline
 
@@ -16,11 +18,11 @@ Every finding carries a tier; a tier is a commitment, not a description of how s
 |---------------|------------------------------------------------------------------------------------------------------------|-------------------------|
 | **Critical**  | It breaks behaviour that currently works, loses data, or opens a security hole.                            | Someone is harmed now.  |
 | **Important** | It works today, but a requirement is unmet, new behaviour is untested, or a failure is swallowed silently. | The next change breaks. |
-| **Minor**     | Naming, style, an unmeasured optimisation, a documentation improvement.                                    | Nothing happens.        |
+| **Minor**     | A concrete improvement with a specific benefit, such as making a unit of measure clear to callers.         | Safe to ship as it is.  |
 
 - **Critical** issues **MUST** be fixed before any further progress
 - **Important** issues **MUST** be fixed before the work advances: the next task, a merge, or a completion claim
-- **Minor** issues do not block, but each one **MUST** be fixed where the fix makes sense or declined with a stated reason
+- For each **Minor** finding, you **MUST** fix it when its benefit justifies the change or decline it with a specific, checkable reason. Its tier alone never justifies deferral.
 
 You **MUST NOT** mark a task complete, proceed, or merge while Critical or Important issues remain unfixed. The failure to guard against when assigning tiers is inflation, because it looks conscientious while it stalls the work: an Important tier is a blocker, so calling a naming preference Important commits you to fixing it before anything else proceeds.
 

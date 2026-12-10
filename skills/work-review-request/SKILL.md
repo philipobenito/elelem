@@ -53,7 +53,7 @@ Resolve the model at dispatch time, every time:
 
 3. **Fill the prompt template** below and dispatch with `Agent`. The placeholder table names every placeholder; fill every one, and leave none unreplaced. Pass no session history: the reviewer reads the repository and the diff, and anything it needs from the conversation belongs in the template you fill.
 
-4. **Read the status.**
+4. **Assess new evidence before acting on the status.** Apply [Using Review Evidence](../../rules/common/code-review.md#using-review-evidence) even when the reviewer approves with only recommendations. If you recommend changing the approved design, pause with your recommendation, its trade-off and every open finding. If the user retains the design, resume with the status below. If the user changes the design, carry every open finding into the review of the revised implementation. Where the new design removes a finding's cause, record that reason when closing it.
    - **Approved** with no issues listed: go to step 7.
    - **Approved** with Minor issues listed, or **Issues Found**: go to step 5.
    - **Neither, or the dispatch failed**: see "When the Dispatch Fails" below.
@@ -189,7 +189,7 @@ Agent (general-purpose):
 
     Inflation is the failure mode to guard against, because it looks conscientious while it stalls the work. If an issue would leave you comfortable shipping, it is Minor. Approve changes that are sound but imperfect: perfect is not the bar, and a review that never approves anything stops being read.
 
-    Anything you want to suggest that is not an issue goes under Recommendations, which are advisory and do not block.
+    When evidence challenges a design assumption, cite its location and explain the consequence for the agreed goal. If the code leaves the consequence uncertain, put the question under Recommendations and say what would settle it. Omit personal preferences. Keep concrete Minor findings under Issues even when you approve.
 
     ## Output Format
 
@@ -225,9 +225,9 @@ Agent (general-purpose):
 
 This section is addressed to whichever skill or user invoked this one. It lives here because invoking this skill is what loads the file, so the caller has the text at the moment it needs it.
 
-**Approved.** The most recent dispatch found no Critical or Important issues. The caller receives the range reviewed, every simple fix that was not re-reviewed with the reason it was judged simple, every Minor issue that was declined with its reason, and the reviewer's recommendations. The caller continues. Accepted Minor fixes are either inside the reviewed range or listed as simple fixes. Recommendations travel unapplied by design: acting on them here would expand a change the review had already cleared.
+**Approved.** The most recent dispatch found no Critical or Important issues. Return the range reviewed, simple fixes without re-review and why they qualify, and each declined Minor finding with its reason. Include the reviewer's recommendations and the implementer's conclusion on any design decision the evidence challenged. Advisory recommendations travel unapplied. The caller continues.
 
-**Issues outstanding.** The three-dispatch budget is spent with Critical or Important issues remaining, or the reviewer could not be dispatched. The caller receives those issues and **MUST NOT** invoke this skill again in the hope of a better verdict. The budget exists so that a change which will not converge reaches a human rather than a fourth reviewer. The caller stops and puts it to the user.
+**Issues outstanding.** The reviewer could not be dispatched or blocking issues remain after three dispatches. The caller stops and puts the outstanding issues to the user. The caller **MUST NOT** invoke this skill again in the hope of a better verdict.
 
 **Nothing to review.** The range is empty. Nothing was reviewed and no budget was spent. This is a precondition failure, not an approval, and the caller **MUST NOT** treat it as one: the mandatory review has not happened. The caller establishes where the work actually is and invokes this skill again.
 
