@@ -208,12 +208,12 @@ test_only_selected_skills_are_installed_with_all_their_files() {
   local manifest_entries=()
   local no_common=()
   local no_lang=()
-  local skills_selected=("work-tdd" "design-committee")
+  local skills_selected=("work-tdd" "design-recovery")
 
   run_claude_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-claude" manifest_entries no_common no_lang skills_selected
 
   local expected
-  for expected in work-tdd/SKILL.md work-tdd/testing-anti-patterns.md design-committee/SKILL.md design-committee/design-workflow.js; do
+  for expected in work-tdd/SKILL.md work-tdd/testing-anti-patterns.md design-recovery/SKILL.md design-recovery/per-system-fetch.md; do
     if [[ ! -f "$base/skills/$expected" ]]; then
       _fail "$name" "expected skills/$expected to be installed"
       return
@@ -222,7 +222,7 @@ test_only_selected_skills_are_installed_with_all_their_files() {
 
   local installed
   installed="$(find "$base/skills" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort | tr '\n' ' ')"
-  if [[ "$installed" != "design-committee work-tdd " ]]; then
+  if [[ "$installed" != "design-recovery work-tdd " ]]; then
     _fail "$name" "expected only the two selected skills, found: $installed"
     return
   fi

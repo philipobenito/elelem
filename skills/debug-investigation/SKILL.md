@@ -96,7 +96,7 @@ Distinguish the symptom from the root cause before fixing. "The function returns
 
 Then check the fix against the **Minimal Fix Principle** before proposing it. The fix changes only what is necessary to address the root cause: no refactoring surrounding code, no adding features you noticed were missing, no fixing unrelated issues you spotted, no "improving" things that are not broken. Unrelated issues you noticed during the investigation are logged separately, as tickets or notes, never fixed inside the debugging change. The test prune in Phase 7 is the one exception. Its removals are part of the fix, including removals of older tests in the touched files. If the fix touches more than three locations, stop and verify that you are fixing one root cause, not patching the same symptom in several places: one bug is one fix.
 
-If it genuinely is one root cause but the fix it needs cannot be contained (several genuinely separate changes rather than one change, a redesign, or a new interface), the work has stopped being a bug fix and this skill stops here. Hand to the design stage, routed per the design-start ask in ../../rules/common/workflow.md, carrying the root cause, the reproduction approach, and the modules that will change. Do not shrink the fix to fit inside this skill, and do not apply a large fix here on the grounds that you already have the context: shrinking leaves the root cause in place, and applying it anyway ships a redesign under a bug-fix approval the user never gave.
+If it genuinely is one root cause but the fix it needs cannot be contained (several genuinely separate changes rather than one change, a redesign, or a new interface), the work has stopped being a bug fix and this skill stops here. Take the root cause, reproduction approach and affected modules into design under `../../rules/common/workflow.md`. Do not shrink the fix to fit inside this skill, and do not apply a large fix here on the grounds that you already have the context: shrinking leaves the root cause in place, and applying it anyway ships a redesign under a bug-fix approval the user never gave.
 
 Otherwise present the root cause and the proposed fix approach to the user for confirmation. This is the approved design for the bug fix, and it is why a bug does not go through the design step again. You **MUST** wait for explicit approval before moving to Phase 7.
 
@@ -123,13 +123,13 @@ This skill terminates in one of four states. Say which one explicitly, because t
 
 **Fixed.** The root cause was confirmed and approved, the regression test went red then green, the review was processed, and the verification gate produced fresh evidence. Report the root cause, the test, and the cited evidence.
 
-**Escalated.** Phase 6 confirmed a root cause whose fix exceeds the Minimal Fix Principle. Hand to the design stage, routed per the design-start ask in ../../rules/common/workflow.md, with the root cause, the reproduction, and the affected modules. Nothing has been changed.
+**Escalated.** Phase 6 confirmed a root cause whose fix exceeds the Minimal Fix Principle. Return the root cause, the reproduction, and the affected modules for design. Nothing has been changed.
 
 **Non-reproducible.** Phase 2 could not reproduce the bug. No fix has been attempted and none may be. The user owes you reproduction conditions.
 
 **Budget exhausted.** The reproduction stands but no hypothesis was confirmed within three cycles. Hand over the reproduction, the eliminated hypotheses, and the open questions.
 
-**Commits.** This skill asks no commit-preference question; a bug report is usually urgent and a one-fix change does not warrant the ceremony that a multi-task orchestration does. Commit the fix and its regression test together with a `fix:` Conventional Commits message once the Completion Gate passes.
+**Commits.** This skill asks no commit-preference question. Commit the fix and its regression test together with a `fix:` Conventional Commits message once the Completion Gate passes.
 
 ## Completion Gate
 

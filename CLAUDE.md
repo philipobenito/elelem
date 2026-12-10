@@ -16,7 +16,7 @@ Nothing is in context by default. Each file class enters context only under the 
 | `rules/common/*.md`                     | Always, once installed                                 |
 | `rules/<lang>/*.md`                     | A file matching its `globs:` frontmatter is read       |
 | `skills/<name>/SKILL.md`                | That skill is invoked                                  |
-| Sibling files in a skill folder         | `SKILL.md` instructs a Read, or launches a script file |
+| Sibling files in a skill folder         | `SKILL.md` instructs a Read                            |
 | A section of another skill's `SKILL.md` | The citing `SKILL.md` instructs a Read of that section |
 
 ## Canonical Home and Duplication
@@ -26,7 +26,10 @@ Content has exactly one canonical home. Finding the same content in two or more 
 - **Duplication**, the same content in two or more homes, is a defect whether or not sync notes link the copies. Fix it: pick the canonical home and make every other occurrence a reference to it.
 - **Load-bearing structure**, two files sharing a shape (a heading layout, a table skeleton) but carrying different content, is not duplication at all and needs no reconciling.
 
-Where canonical content must reach a dispatched agent, the prompt template carries a fill-at-dispatch placeholder naming the canonical source to paste from, never a synced copy. A skill that dispatches with `Agent` embeds its prompt templates in its own `SKILL.md` and pastes shared content from a sibling section at dispatch (`design-review` does this with its category table), which leaves no second file to drift; a skill that ships a workflow script embeds its prompts and calibration defaults in the script. Two cross-file pastes exist. `[SEVERITY_TABLE]` sits in the reviewer prompts embedded in `skills/work-review-request/SKILL.md` and `skills/review-branch/SKILL.md`, pasted from the severity table in `rules/common/code-review.md`. `[TEST_VALUE_RULE]` sits in the auditor prompt embedded in `skills/work-tdd/SKILL.md`, and the `testValueRule` arg of `skills/work-swarm/implementation-workflow.js` carries the same text. Both are pasted from the Meaningful Assertions section of `rules/common/testing.md`. Each canonical source is an always-on rule file, in context by definition, so the paste can neither drift nor fail on an installed tree. Unlike `severityTable`, `testValueRule` deliberately has no default embedded in the script: a default would be a second copy of the rule.
+Where canonical content must reach a dispatched agent, embed a placeholder in the skill's `SKILL.md` prompt template. Fill it at dispatch from the canonical source. For example, `design-review` uses its own category table. Two placeholders use always-on rules:
+
+- `[SEVERITY_TABLE]`: `work-review-request` and `review-branch` use the severity table in `rules/common/code-review.md`.
+- `[TEST_VALUE_RULE]`: `work-tdd` uses the Meaningful Assertions section of `rules/common/testing.md` for its auditor.
 
 ## Where New Content Belongs
 

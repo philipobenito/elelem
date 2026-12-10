@@ -43,7 +43,6 @@ What differs from Claude Code:
 
 - Tool names are rewritten as the files are copied: `AskUserQuestion` becomes `question`, `Agent` becomes `task`, and so on. The plan-mode steps become instructions to switch between the Plan and Build agents with Tab, because OpenCode has no plan-mode tools. The substitution table is in `install.sh`; a test fails if a Claude Code tool name survives it.
 - OpenCode has no path-based rule activation, so a selected language pack loads in every session.
-- `design-committee` and `work-swarm` call a `Workflow` tool that OpenCode does not have. Their existing fallback (sequential `task` dispatch) applies until an OpenCode equivalent exists.
 - `opencode.json` is merged, never replaced: the installer adds and removes only its own `rules/...` entries and leaves every other key and instruction alone. It is not recorded in the manifest, so uninstalling never deletes it.
 - An existing `AGENTS.md` that elelem did not write is left untouched.
 
@@ -77,7 +76,7 @@ OpenCode also reads `~/.claude/` as a fallback. If you have installed for Claude
 
 - `rules/common/` rules have no frontmatter and load unconditionally.
 - Language packs (`rules/python/`, `rules/typescript/`, etc.) use `globs:` frontmatter and are auto-loaded by Claude Code when matching files are read.
-- Each skill folder has a `SKILL.md` that defines the procedure and carries everything the skill needs, including any prompt templates it fills to dispatch agents. Some skills ship supporting files alongside it: reference material their `SKILL.md` reads on demand, or a workflow script it launches.
+- Each skill folder has a `SKILL.md` that defines the procedure and carries any prompt templates for read-only agents. Some skills ship reference material that `SKILL.md` reads on demand.
 
 `rules/` and `skills/` keep the same internal structure once installed, which is what lets files reference each other across the tree. See `CLAUDE.md` for the cross-reference convention itself.
 

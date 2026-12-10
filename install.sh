@@ -599,13 +599,8 @@ run_claude_install() {
 # phrase must come before any shorter pattern it contains. Matching is literal;
 # a "^" prefix anchors the pattern at the start of a line. Text containing a
 # tab or newline cannot be used.
-#
-# `Workflow` is deliberately absent: OpenCode has no equivalent yet, and the
-# skills that call it already fall back to sequential dispatch when it is
-# unavailable.
 OPENCODE_SUBST_FROM=(
   '`EnterPlanMode` and `ExitPlanMode` are deferred tools in some sessions, so load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first'
-  'load `EnterPlanMode` and `ExitPlanMode` via `ToolSearch` first where they are deferred'
   'release plan mode via `ExitPlanMode` carrying the approved summary'
   'so the call releases the session rather than asking again'
   'then `ExitPlanMode` carrying the summary.'
@@ -618,7 +613,6 @@ OPENCODE_SUBST_FROM=(
   '`Agent`'
 )
 OPENCODE_SUBST_TO=(
-  'OpenCode has no plan-mode tools, so ask the user to switch to the Plan agent (Tab) first'
   'OpenCode has no plan-mode tools, so ask the user to switch to the Plan agent (Tab) first'
   'release plan mode by asking the user to switch back to the Build agent (Tab), restating the approved summary'
   'so the switch hands the session over rather than asking for approval again'

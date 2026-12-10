@@ -2,7 +2,7 @@
 
 ## Mandatory Reviews
 
-You **MUST** request a review before handing a task back as complete in orchestrated work, merging to main or opening a pull request, or declaring a major feature complete. You **MUST NOT** skip a review because the change "is simple", "is small", "is obvious", or "was tested locally"; no such exemption exists. `work-review-request` requests one; `work-review-receive` processes incoming feedback from any source.
+You **MUST** request a review before handing back an implementation as complete, merging to main, opening a pull request, or declaring a major feature complete. You **MUST NOT** skip a review because the change "is simple", "is small", "is obvious", or "was tested locally"; no such exemption exists. `work-review-request` requests one; `work-review-receive` processes incoming feedback from any source.
 
 ## Forbidden Responses to Feedback
 

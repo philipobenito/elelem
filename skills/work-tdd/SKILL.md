@@ -1,6 +1,6 @@
 ---
 name: work-tdd
-description: Runs the red-green-refactor cycle. Writes a failing test, verifies it fails for the right reason, writes minimal code to pass, then refactors while green. Enforces the iron law that no production code is written without a failing test first. Ends each piece of work with a fresh-agent prune that removes every test catching no defect another test misses.
+description: Runs the red-green-refactor cycle. Writes a failing test, verifies it fails for the right reason, writes minimal code to pass, then refactors while green. Enforces the iron law that no production code is written without a failing test first. A read-only auditor identifies redundant tests. The lead checks its findings and removes the tests that qualify.
 ---
 
 # Test-Driven Development

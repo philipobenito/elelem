@@ -104,11 +104,16 @@ test_non_markdown_skill_files_are_copied_unchanged() {
   trap "rm -rf '$root'" RETURN
   base="$root/.opencode"
 
-  local m_entries=() no_common=() no_lang=() skills=("work-swarm")
+  local SKILLS_SOURCE="$root/source"
+  mkdir -p "$SKILLS_SOURCE/example"
+  printf '%s\n' '# Example' > "$SKILLS_SOURCE/example/SKILL.md"
+  printf '%s\n' '`AskUserQuestion`' > "$SKILLS_SOURCE/example/sample.txt"
+
+  local m_entries=() no_common=() no_lang=() skills=("example")
   run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" m_entries no_common no_lang skills > /dev/null
 
-  if ! cmp -s "$SKILLS_SOURCE/work-swarm/implementation-workflow.js" "$base/skills/work-swarm/implementation-workflow.js"; then
-    _fail "$name" "the workflow script was modified by the markdown substitution"
+  if ! cmp -s "$SKILLS_SOURCE/example/sample.txt" "$base/skills/example/sample.txt"; then
+    _fail "$name" "the non-markdown file was missing or changed"
     return
   fi
 

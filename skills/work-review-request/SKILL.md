@@ -1,6 +1,6 @@
 ---
 name: work-review-request
-description: "Dispatches a code reviewer subagent against the work under review, applies severity discipline to its verdict, and owns the fix loop until no Critical or Important issue remains, sending only complex fixes back to the reviewer. Use this whenever a change is about to be committed to main, opened as a pull request, handed back as complete, or declared done, and whenever the user asks for a branch, a diff, or their changes to be looked over before shipping. Invoked by `work-swarm` for the feature-level review and by `debug-investigation` after a fix. No change is exempt for being small, simple, obvious, or locally tested."
+description: "Dispatches a read-only code reviewer. The lead verifies the findings and applies fixes until no Critical or Important issue remains, sending only complex fixes back for review. Use this whenever a change is about to be committed to main, opened as a pull request, handed back as complete, or declared done, and whenever the user asks for a branch, a diff, or their changes to be looked over before shipping. Invoked by `debug-investigation` after a fix. No change is exempt for being small, simple, obvious, or locally tested."
 ---
 
 # Requesting Code Review
@@ -17,7 +17,7 @@ Take the first row that applies.
 
 | Situation                                   | Base                                                                                                          |
 |---------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| Orchestrated work                           | The `baseSha` the orchestrator recorded at launch, which is the commit the whole feature is measured against. |
+| The lead recorded the starting commit       | The recorded commit for the work under review.                                                                |
 | Branch work with an upstream                | `git merge-base HEAD <default-branch>`                                                                        |
 | Neither, and the boundary is not observable | Ask the user which commit the work starts from, and return **Range unknown** until they answer.               |
 
@@ -25,7 +25,7 @@ Never fall back to `HEAD~1`. It is right only when the work is exactly one commi
 
 ### Include the Working Tree
 
-Work reaching this skill is frequently uncommitted. A bug fix arrives here before its completion gate has permitted a commit, and orchestrated work under "Ask me each time" may be draining tasks the user has not yet approved. A `BASE..HEAD` range excludes the working tree, so in both cases the reviewer would receive the previous commit and none of the work under review.
+Work reaching this skill is frequently uncommitted. For example, a bug fix arrives before its completion gate permits a commit. A `BASE..HEAD` range excludes those changes.
 
 Diffing against the base alone rather than across a range solves this without a branch. `git diff <base>` compares the base to the working tree, so it covers committed and uncommitted changes together, and it is identical to `BASE..HEAD` when the tree is clean. Untracked files are the one thing it cannot show, which is what `git status --porcelain` is for.
 
@@ -58,7 +58,7 @@ Resolve the model at dispatch time, every time:
    - **Approved** with Minor issues listed, or **Issues Found**: go to step 5.
    - **Neither, or the dispatch failed**: see "When the Dispatch Fails" below.
 
-5. **Process the findings through `work-review-receive`.** That skill verifies each item, pushes back where the reviewer is wrong, and implements what survives in severity order. Pushback is a legitimate outcome: an item the reviewer got wrong is closed by the reasoning, not by a change to the code.
+5. **Process the findings through `work-review-receive` in the lead session.** Verify each item, push back where the reviewer is wrong, and implement what survives in severity order.
 
    Minor issues go through that skill with the rest. Minor is a tier, not a verdict: each Minor item is fixed where the fix makes sense, or pushed back with a stated reason. An accepted Minor fix goes through the same classification in step 6 as every other fix. A simple Minor fix made after an Approved needs no dispatch, and the return lists it. A complex Minor fix made after an Approved needs a dispatch. Where no dispatch remains to cover it, the item is declined with that as its reason and the Approved stands.
 
@@ -221,8 +221,6 @@ Agent (general-purpose):
     - [suggestions the orchestrator may take or leave]
 ```
 
-This skill is the template's only call site: per-task reviews inside orchestrated work are dispatched by that skill's own workflow script and do not use it.
-
 ## Return Contract
 
 This section is addressed to whichever skill or user invoked this one. It lives here because invoking this skill is what loads the file, so the caller has the text at the moment it needs it.
@@ -239,10 +237,10 @@ This section is addressed to whichever skill or user invoked this one. It lives 
 
 ## Worked Example
 
-Task 2 of an orchestrated flow is complete: verification and repair functions for a conversation index. The user chose "Ask me each time" for commits and has not been asked yet, so the work is in the tree and uncommitted.
+The lead has implemented task 2: verification and repair functions for a conversation index. The changes are uncommitted.
 
 ```bash
-BASE_SHA=a7981ec          # base_sha recorded on the task board for Task 2
+BASE_SHA=a7981ec          # starting commit for task 2
 git status --porcelain    # M src/index.ts, ?? src/repair.ts
 git diff --stat "$BASE_SHA"
 ```
@@ -306,7 +304,6 @@ Every thought below means stop:
 | Re-dispatching without naming the complex fixes               | The reviewer re-reads the whole change and re-opens findings that were already cleared.                                                                         |
 | Letting the caller decide whether to re-review                | The loop belongs to this skill. Callers that own it either skip it or run it twice.                                                                             |
 | Passing session history to the reviewer                       | Violates context isolation. Anything the reviewer needs from the conversation goes in the template.                                                             |
-| Fixing the reviewer's findings yourself in this context       | Patching a subagent's output in the orchestrator context destroys the isolation that makes the evidence trustworthy. Findings go through `work-review-receive`. |
 | Accepting every finding because a reviewer produced it        | Pushback is mandatory where the reviewer is wrong. An unverified fix to a non-issue is a change nobody asked for.                                               |
 | Counting a failed dispatch against the budget                 | A dispatch that errored reviewed nothing. Retry once, a tier up where one remains; spending budget on it burns a review the change never got.                   |
 | Pre-escalating to a high tier because the change feels big    | Size is not the signal. Escalate one tier at a time, on evidence a lower tier missed something.                                                                 |

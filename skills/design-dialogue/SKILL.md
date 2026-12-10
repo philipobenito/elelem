@@ -1,6 +1,6 @@
 ---
 name: design-dialogue
-description: "Turns an idea into an approved design through interactive dialogue: explores the affected code, asks one question at a time, proposes one approach and argues against it, presents the design in sections, has the consolidated summary design-reviewed, and takes explicit approval before any hand-off. Offered as an option whenever design work above the design threshold begins, and triggers directly on an explicit request for interactive design: to design it together, to be walked through the design, to have an idea grilled or pressure-tested, or for you to push back on your own proposal. Scales from quickly capturing a design the user already holds to walking a newcomer through the area while designing. Not for bugs (debug-investigation takes its own fix approval), not for tickets already carrying an approved design, not for trivial changes below the design threshold, and not when the user asks for hands-off deliberation, which is design-committee's job."
+description: "Turns an idea into an approved design through interactive dialogue: explores the affected code, asks one question at a time, proposes one approach and argues against it, presents the design in sections, has the consolidated summary design-reviewed, and takes explicit approval before any hand-off. Use for work above the design threshold or when the user asks to design together, walk through a design, or pressure-test an idea. Scales from quickly capturing a design the user already holds to walking a newcomer through the area while designing. Not for bugs (debug-investigation takes its own fix approval), tickets already carrying an approved design, or trivial changes below the design threshold."
 ---
 
 # Design Dialogue
@@ -12,7 +12,6 @@ Interactive design dialogue. The conversation is the design medium; nothing is w
 - **A change below the design threshold.** The always-on workflow rules define the threshold; below it the design is a short statement presented in conversation and explicitly approved, with no skill invoked. If such a change has reached this skill anyway, say so in one line and take the inline path instead.
 - **A bug.** Reproduction and root cause come before design, and the fix approach takes its own approval inside the debug-investigation procedure. Expect a return here only when a confirmed root cause needs work too large for a minimal fix, at which point it arrives as new work carrying the root cause, the reproduction approach, and the affected modules.
 - **A design that already exists and is approved**, on a ticket, in an epic body, or in a committed specification. That work goes to implementation, not to a second design.
-- **A user who wants to be hands-off.** "You decide, come back when it's done" is deliberation without them, and that is a different skill.
 
 Run once per design. Once the user has approved a design, every edit implementing it is covered by that approval; do not re-enter this skill for each file the implementation touches. Come back when the user brings genuinely new work or the approved design turns out to be wrong.
 
@@ -53,7 +52,7 @@ At walkthrough depth, every claim traces to a file the user can check, conventio
 
 7. **Take explicit final approval.** Present the reviewed summary and ask directly; "looks fine" is not approval. A response that changes the summary's meaning is text no reviewer has seen, so return to step 6 with it. Once they approve, release plan mode via `ExitPlanMode` carrying the approved summary; approval came from the question just asked, so the call releases the session rather than asking again.
 
-8. **Ask what happens next**, via `AskUserQuestion` offering "Create tickets first", "Implement directly", and one option per available skill whose description claims implementation of an approved design as its job. Construct those options per the routing rule in `../../rules/common/workflow.md`, which is their canonical definition. Then do what they chose. An answer outside the offered options is new instruction, so it goes back to the user rather than being mapped onto one of them.
+8. **Ask what happens next**, via `AskUserQuestion` offering "Create tickets first" or "Start implementation".
 
 ## Working in Existing Codebases
 
