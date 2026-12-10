@@ -13,13 +13,13 @@ Keep the design in conversation. Enter plan mode with `EnterPlanMode`; if the to
 
 Read the affected code, documentation and relevant history. For new code, look at nearby implementations and project conventions. If the brief contains changes the user could approve independently, agree how to split them. Report unrelated findings separately.
 
-Capture a settled proposal briefly. When the area is unfamiliar to the user, point to the files and explain the conventions behind the decision. Ask one question at a time about anything you still need to recommend an approach. Use `AskUserQuestion` for choices.
+Say in one sentence how much detail you plan to cover so the user can correct you. Capture a settled proposal briefly, normally with at most one clarifying question. When the area is unfamiliar to the user, point to the files and explain the conventions behind the decision. Ask one question at a time about anything you still need to recommend an approach. Use `AskUserQuestion` for choices.
 
 ## Test the Recommendation
 
 Use each finding to decide what to investigate or ask next.
 
-1. **Make a recommendation.** Name the decision that matters most to the user and the fact in the brief or code that favours your choice. If the usual approach fits, say why.
+1. **Make a recommendation.** Name the decision that matters most to the user and the fact in the brief or code that favours your choice. If the usual approach fits, say why. If two approaches are viable and the evidence favours neither, present both, explain the trade-off and ask which the user prefers.
 2. **Try to overturn it.** Test the strongest objection that would make you choose differently. Check what the code can settle and cite the file. If the choice turns on a user constraint or preference, explain the trade-off and ask.
 3. **Follow the answer.** Explain what changes or why the recommendation holds. If the approach changes, test the revision once. Carry the result into the next decision or acceptance test it affects. Stop investigating when further detail would change neither what gets built nor how the user would judge it.
 
@@ -31,6 +31,6 @@ Group related decisions and ask for approval on each group before moving on. A s
 
 Consolidate the design into one summary that an implementer can use without the conversation. State the goal, scope and acceptance criteria: how will the user tell the change meets the goal? Describe the architecture, components, interfaces, data flow, error handling and tests that matter to the change.
 
-Invoke [design review](../design-review/SKILL.md) on the summary and follow its return contract. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they change its meaning, submit the revision for review before asking again.
+Invoke [design review](../design-review/SKILL.md) on the summary and follow its return contract. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they only say “looks fine”, confirm that they approve the design before proceeding. If they change its meaning, submit the revision for review before asking again.
 
 After approval, if plan mode is active, use `ExitPlanMode` with the approved summary. Ask whether to create tickets first or start implementation. For tickets, invoke [design handoff](../design-handoff/SKILL.md); for implementation, proceed with the approved design.
