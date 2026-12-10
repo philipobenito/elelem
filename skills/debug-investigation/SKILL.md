@@ -5,7 +5,7 @@ description: Use for reported bugs, errors, crashes, regressions, failing or fla
 
 # Debugging
 
-Lead the investigation through the steps below in order. Share findings at each step boundary and follow the user's redirection. You **MUST NOT** attempt a fix until you have reproduced the failure against the current code, shown what caused it and obtained the user's explicit approval for the fix.
+Lead the investigation through the steps below in order. Share findings at each step boundary and follow the user's redirection. If you are unsure how much the user wants to steer, invite their input before choosing the next direction. You **MUST NOT** attempt a fix until you have reproduced the failure against the current code, shown what caused it and obtained the user's explicit approval for the fix.
 
 Follow [Record the Base](../work-tdd/SKILL.md#before-the-first-red-record-the-base) before running the reproduction, adding diagnostics, editing files or dispatching a check. Remove your temporary diagnostics before the regression test or handover. Preserve existing edits and report any investigation changes that remain.
 
@@ -23,7 +23,9 @@ Investigative delegation is read-only and limited to reproduction variations and
 
 Start with the failing operation, the error or stack trace, its immediate callers and callees, and recent changes to the affected files. Read configuration when the failure points to it. Expand the search only to test a specific hypothesis.
 
-For each plausible cause, state the claim, the evidence for it and the observation that would distinguish it. If five files have been read without such a hypothesis, **stop before reading another**. Count files read by you and by delegates together. Before a parallel check, assign file scopes that fit the remaining allowance across all readers. A delegate unable to list its files counts as reaching the limit. Present the evidence, what it rules out and the open questions. Wait for the user to choose a direction.
+Before testing the leading explanation, consider what else could produce the same failure. For each plausible cause, state the claim, the evidence for it and the observation that would distinguish it.
+
+If five files have been read without such a hypothesis, **stop before reading another**. Count files read by you and by delegates together. Before a parallel check, assign file scopes that fit the remaining allowance across all readers. A delegate unable to list its files counts as reaching the limit. Present the evidence, what it rules out and the open questions. Wait for the user to choose a direction.
 
 ## Test the Hypotheses
 
