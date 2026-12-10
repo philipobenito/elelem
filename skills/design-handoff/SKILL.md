@@ -1,109 +1,42 @@
 ---
 name: design-handoff
-description: "Persists an approved design into an artefact a future session can recover it from: tickets under a single parent whose body carries the full design, or a structured Markdown document when no ticketing system is available. Invoked by the design skills when the user chooses to create tickets after approving a design, and whenever the user asks to create tickets, file issues, break a design or plan into tickets, or set up a backlog. Handles GitHub Issues, Jira, GitLab and Linear. Requires an approved design already in hand; it does not invent one, and picking persisted work back up is the recovery skill's job, not this one's."
+description: Use when the user wants to create tickets, file issues or write a Markdown backlog from an approved design.
 ---
 
 # Design Handoff
 
-One invariant, everything else negotiated. The invariant: the artefact this skill leaves behind must let a future session recover the full approved design on its own, which means one parent, a ticket or a document, carrying the design in full in its own body. The negotiated part is every structural choice around that parent: how many tickets, whether they group, whether the work needs one parent or several. Those shapes are read off the design and settled with the user, never imposed from a fixed hierarchy.
+Someone starting from any ticket or the backlog document should be able to find the approved design, see what their piece must deliver and identify its prerequisites. If you cannot establish which design the user approved, stop before drafting.
 
-## Preconditions
+## Choose the Destination
 
-An approved design exists in conversation context: settled with the user and explicitly approved, recovered from an existing artefact, or carried by a specification the user has pointed to as approved. A design you have inferred from the request, or one the user has seen but not approved, does not qualify. With no approved design, stop and say so rather than inventing one, and do not start a design session on the user's behalf: whether to design now, and how involved to be, is their choice.
+Use the destination the user named. If it is unsupported or unavailable, explain why and ask whether to use Markdown or another tracker the user chooses.
 
-## Procedure
+If the user named no destination, check the available issue-tracking tools and git remote. Ask which tracker the team uses when several are plausible. If none is available, propose a Markdown file in the project root or at the user's chosen path.
 
-1. **Detect where the design can be persisted.** Run three checks in order and stop at the first unambiguous result:
+Read the chosen destination's section in [Per-System Persistence](./per-system-persistence.md) before drafting. Resolve the repository, project, team or file path and check which parent relationships the destination supports.
 
-   1. **MCP tools in the session**: `mcp__*Atlassian*__*JiraIssue*` means Jira, `mcp__*github*__issue_*` means GitHub Issues, `mcp__*linear*__*` means Linear, `mcp__*gitlab*__*` means GitLab Issues.
-   2. **The git remote** (`git remote get-url origin`): `github.com` means GitHub Issues, `gitlab.com` means GitLab Issues. A self-hosted host may still match by substring; where it stays ambiguous, move on.
-   3. **CLI binaries**: `gh` or `glab` on the path. A binary alone is a candidate, not a confirmation; a user can have `gh` installed without tracking work in GitHub Issues.
+## Draft the Handoff
 
-   Then resolve:
+Start with one parent and a flat list of tickets. Offer a group when the design names a component with several deliverables and the group helps distinguish them from other work. Split into separate parents only when each scope can be understood and implemented from its own design. Ask the user when the choice changes how they would pick up the work.
 
-   | Result                                                    | Action                                                                                                                        |
-   |-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-   | Exactly one supported system                              | Carry it forward. Its confirmation rides along with the step 5 gate rather than costing a separate question.                  |
-   | More than one                                             | Resolve now with `AskUserQuestion`. Drafting does not depend on the answer, but creation does.                                |
-   | A system with no section in `./per-system-persistence.md` | Tell the user the detected system is unsupported here, then take the None row.                                                |
-   | None                                                      | Tell the user the output will be a structured Markdown document instead of tickets, then carry on. The drafted shape changes. |
+- **Parent:** Keep the full approved design for this scope in the parent body alone, under `## Design`. Use `## Goal` for the outcome and `## Tickets` for the implementation order and references.
+- **Group:** Give its purpose in one sentence and list its children.
+- **Child:** Name a deliverable that fits one focused session. Include only the design decisions and constraints needed for that deliverable. State its acceptance criteria in observable terms and identify its parent and prerequisites.
 
-2. **Propose the decomposition.** Read the shape off the design rather than applying a taxonomy to it:
+Order tickets by their dependencies across the whole set. Resolve cycles with the user while the work is still a draft.
 
-   - Each ticket is sized to a single focused session, with acceptance criteria in three to five bullets. A component that does not fit is split before creation, not padded into a vaguer ticket.
-   - Dependencies between tickets are stated where the design implies them: an integration ticket depends on the components it integrates, and cross-cutting foundations come before the work that stands on them.
-   - Grouping mirrors structure the design itself names. Where the design names components or subsystems that each yield several tickets, offer that grouping; where it names none, the set stays flat, and flat is the ordinary shape rather than a degraded one. A single group wrapping every ticket adds a layer that tells the reader nothing the parent's title did not, so do not propose it.
-   - Where one parent would carry an unwieldy design body, splitting into multiple parents along the design's own seams is on the table, each parent carrying in full the portion of the design its children need.
+Show the destination, exact titles and bodies (or the complete document), relationships and implementation order under the [ticketing rules](../../rules/common/ticketing.md). Use titles as placeholders for references that do not exist yet. Show any relationships that will use text links. Ask for explicit approval with `AskUserQuestion` before writing; if the destination or draft changes, present the revision for approval.
 
-   Where two shapes are genuinely defensible, grouped or flat, one parent or several, put the choice to the user with `AskUserQuestion` rather than picking for them. The shape decides how the work reads for every future session, and two readers guessing separately produce trees that do not match.
+## Save and Verify
 
-3. **Draft the parent body.** The parent is the single source of truth for the design:
+For a document, write the approved file and read it back. For tickets, create each parent before its children and each prerequisite before its dependants. Record the returned references. Fill in parent and group indexes with the confirmed references and verify that each child leads back to its design through native or approved text links.
 
-   ```markdown
-   ## Goal
+| Failure                                    | Action                                                                                                                                             |
+|--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| A create or relationship write is rejected | Stop creating tickets. Report what exists and the missing ticket or link. Update the approved indexes with confirmed references.                   |
+| A write's outcome is unknown               | Stop and inspect the destination. Report what exists and what remains uncertain. Retry only once the outcome is known and the user asks to resume. |
+| An index update fails                      | Report the stale index. If a child also lacks a verified route to its design, identify the affected ticket as incomplete.                          |
 
-   [One-paragraph summary of what this parent delivers]
+If the tracker rejects the requested nesting level, offer a parent reference in the child's body. Show the exact change and obtain approval before writing it.
 
-   ## Design
-
-   [The full approved design: architecture, key components, interfaces, data flow,
-    technical decisions and trade-offs, error handling, testing strategy, and anything
-    else from the design conversation that affects how the children should be built]
-
-   ## Tickets
-
-   - [Ticket title] - [reference once created]
-   ```
-
-   List the `## Tickets` index in implementation order, grouped as the approved shape groups them. The index is a human convenience; the real parent-child relationships live in the ticketing system's native links. When step 1 resolved to None, read the Markdown Document section of `./per-system-persistence.md` now and draft that shape instead, so the user approves at step 5 the artefact they will actually get.
-
-   Do not replace the `## Design` section with a link to an external file, a transcript, or a commit. Links rot and external context disappears; a future session opens the parent and must find everything it needs to build from.
-
-4. **Draft each child ticket** with a title naming what it delivers, a description carrying the technical decisions from the design relevant to that ticket, acceptance criteria in three to five bullets, and its dependencies: a `Depends on` reference for each ticket that must exist first, plus its parent. A grouping ticket, where the user chose grouping, carries the group's one-sentence theme and its child references and no design content: the design lives once, in the parent, and a copy in a child is a second version waiting to drift.
-
-5. **Order the set and gate before creating anything.** Build the global dependency order: foundations and cross-cutting concerns first, features next, integration after the things it integrates, polish last. A cycle in the dependency graph means no valid order exists; surface it and return to step 2 while everything is still a draft.
-
-   Present the full set, then ask with `AskUserQuestion`, with three options: "Create them" (the decomposition, order and target are right), "Adjust first" (back to step 2 with the changes folded in), and "Change target" (back to step 1 to resolve the system; the decomposition survives, but the drafted bodies are redone against the new target's shape).
-
-   This gate is the only cheap moment in the procedure. Creation writes to a system outside the repository and step 6 forbids rolling it back, so reshaping is free here and expensive or impossible afterwards. Nothing is created before "Create them".
-
-6. **Create the parent first, then the children in global dependency order**, so a body saying `Depends on #N` is written after `#N` has an identifier. Use the calls for the resolved system in `./per-system-persistence.md`, reading only that section.
-
-   | Failure                    | Response                                                                                                                                                                         |
-   |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-   | Parent creation fails      | Nothing exists yet. Report and stop.                                                                                                                                             |
-   | A child creation fails     | Stop creating immediately. Back-fill the parent with the children that did get created, report the failed child and its intended position, and leave the partial state in place. |
-   | The back-fill itself fails | Not fatal. Native links already carry recovery and the index is a convenience. Report the stale index and continue.                                                              |
-
-   Do not silently continue past a creation failure, and do not roll back tickets that were created: rollback is a destructive operation against an external system, and whether to retry, fix and re-run, or keep the partial state is the user's call.
-
-7. **Back-fill the parent's `## Tickets` index** with the real references, then **report**: what was created, the references and links, the implementation order, any degradation the system forced (each system's degradations are documented in `./per-system-persistence.md`), and any failure from step 6. This is a report, not a question; the moment to change the shape was step 5.
-
-   Close with how to re-enter: referencing any of these tickets in a future session ("work on #42") recovers the design from the parent before implementation starts.
-
-This skill is terminal. Do not start implementation after creating tickets: implementation from a ticket enters through recovery, which re-reads the code and confirms scope, and those checks matter even one minute after creation because the design was approved against the code as it was read, not as it is. If the user wants to begin immediately, the first ticket in the order is the one to reference.
-
-## Completion Gate
-
-Do not report the design as persisted until all of these hold:
-
-- An approved design existed before anything was drafted
-- The user approved the set, shape and target at the step 5 gate
-- Every ticket in the approved set was created, or the failure was reported per step 6
-- The parent body carries the full design under `## Design`, and no child does
-- The report told the user how to pick the work back up
-
-"Created" is a completion claim: it needs the actual API responses or the document on disk as evidence, not the memory of having sent the calls.
-
-## Common Mistakes
-
-| Mistake                                         | Why it is wrong                                                                                      |
-|-------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| Creating tickets before the step 5 gate         | The gate is the only point where reshaping is free. See step 5.                                      |
-| Imposing a grouping the design never named      | Structure is read off the design and settled with the user, not applied from a taxonomy. See step 2. |
-| Wrapping every ticket in a single group         | It adds a hop to every future walk and says nothing the parent's title did not. See step 2.          |
-| Linking to the design instead of embedding it   | Links rot; the parent body is the single source of truth. See step 3.                                |
-| Copying design content into a child ticket      | A second copy of the design is a version conflict waiting for the session that reads the wrong one.  |
-| Creating children in presentation order         | A `Depends on #N` reference needs `#N` to exist first. See step 6.                                   |
-| Rolling back after a partial failure            | Destructive, and the user's decision to make. See step 6.                                            |
-| Starting implementation straight after creation | Re-entry is recovery's job: it re-reads the code and re-confirms scope before any work starts.       |
+Report the verified file path or ticket links in implementation order, any text-link fallbacks and any incomplete work. End the handoff with the document path or the first implementation ticket in that order with a verified route to its design. The user can give that reference to [design recovery](../design-recovery/SKILL.md). If no such starting point could be verified, say so.

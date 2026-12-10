@@ -19,18 +19,18 @@ The user has referenced a specific artefact: a ticket number or key, or a design
 
 3. **Recover the design.** The design is wherever the artefact's shape put it, so search outward from the reference:
 
-   - If the referenced artefact's own body carries the design, typically under a `## Design` heading, recovery is done.
-   - Otherwise, walk parent references: the system's native parent mechanism first, body-text references (`Part of #N`, `Epic: #N`) second, as `./per-system-fetch.md` describes per system. Collect anything that reads as design content along the way, and note each intermediate body's own context (a grouping ticket's theme statement frames its children even though it is not the design).
+   - If the referenced artefact carries the approved design in its own body, typically under `## Design`, use it.
+   - Otherwise, follow the parent. Use native links first, then text references such as `Part of #N` or `Epic: #N`, as described in [Per-System Fetch](./per-system-fetch.md). Treat a child's deliverable-specific decisions and acceptance criteria, and a group's purpose, as context for the work.
    - Stop when a node carries the design, when there is no parent left to walk, or after three hops, whichever comes first. Track visited references; revisiting one means the links are malformed, which is a finding to surface, not a loop to follow.
 
    Then resolve what the walk found:
 
-   | The walk found                           | Action                                                                                                                                          |
-   |------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
-   | Exactly one body carrying the design     | Extract it and continue.                                                                                                                        |
-   | Design content in more than one place    | Present the candidates and where each lives, and ask the user which governs, with `AskUserQuestion`. Do not merge them or pick the newest.      |
-   | No design anywhere reachable             | Take step 4's missing-design path.                                                                                                              |
-   | A parent reference that does not resolve | Say which reference failed and ask the user whether to continue on what was gathered or to supply the missing content. Do not silently walk on. |
+   | The walk found                                                           | Action                                                                                                                                          |
+   |--------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+   | One governing design consistent with the ticket                          | Extract it and continue.                                                                                                                        |
+   | Competing designs or a ticket instruction that conflicts with the design | Show the sources and the decision in question. Ask which governs with `AskUserQuestion`.                                                        |
+   | No design anywhere reachable                                             | Take step 4's missing-design path.                                                                                                              |
+   | A parent reference that does not resolve                                 | Say which reference failed and ask the user whether to continue on what was gathered or to supply the missing content. Do not silently walk on. |
 
    A design document referenced directly is its own design; the walk collapses to reading it.
 

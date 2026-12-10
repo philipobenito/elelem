@@ -6,31 +6,19 @@ Each section covers both halves of what recovery needs: the call that fetches a 
 
 ## GitHub Issues
 
-With GitHub MCP tools: `issue_read` with the issue number. The response includes body, labels, and parent or sub-issue relationship fields.
+With GitHub MCP, use `issue_read` with `get` for the issue, `get_parent` for its parent and `get_sub_issues` for its children. With `gh issue view <number> --json title,body,labels,state,milestone,projectItems`, add `parent,subIssues` when supported. For CLI versions without those fields, use `gh api` with the [sub-issue endpoints](https://docs.github.com/en/rest/issues/sub-issues): `GET /repos/{owner}/{repo}/issues/{number}/parent` and `GET /repos/{owner}/{repo}/issues/{number}/sub_issues`.
 
-With `gh` CLI:
-
-```bash
-gh issue view <number> --json title,body,labels,milestone,projectItems
-```
-
-**Parent**: the native parent field on `issue_read` first; if absent, body-text references, which is the path CLI-created and hand-filed tickets take.
+Follow the native parent first, then `Part of` or `Epic:` references in the body when there is no native link.
 
 ## Jira
 
 With Atlassian MCP tools: `getJiraIssue` with the issue key. The response includes the `parent` and `epic` fields natively, and the issue type (Epic, Story, Task) is useful context for what a node is likely to carry.
 
-**Parent**: the `parent` or `epic` field on `getJiraIssue`.
+**Parent**: follow the `parent` or `epic` field on `getJiraIssue`. If neither is set, follow the `Part of <key>` reference in the body when present.
 
 ## GitLab Issues
 
-With GitLab MCP tools if available; otherwise:
-
-```bash
-glab issue view <number>
-```
-
-**Parent**: the group Epic association where group Epics are available (premium GitLab); body-text references where they are not.
+Use GitLab MCP or `glab api graphql` to fetch the work item in its project or group namespace. Read its description and the parent and children from the [Work Items API](https://docs.gitlab.com/api/graphql/epic_work_items_api_migration_guide/) hierarchy. On instances without the work item hierarchy, read the epic association. For project issues, `glab issue view <number>` also provides the description. Follow `Part of` or `Epic:` references there when the item has no native parent.
 
 ## Linear
 
