@@ -1,6 +1,6 @@
 ---
 name: work-tdd
-description: Runs the red-green-refactor cycle. Writes a failing test, verifies it fails for the right reason, writes minimal code to pass, then refactors while green. Enforces the iron law that no production code is written without a failing test first. A read-only auditor identifies redundant tests. The lead checks its findings and removes the tests that qualify.
+description: Runs the red-green-refactor cycle from a failing example of intended behaviour. After refactoring, a read-only auditor checks what each test protects. The lead verifies the findings, narrows assertions and removes redundant tests.
 ---
 
 # Test-Driven Development
@@ -40,11 +40,11 @@ Before the first RED of a piece of work, record the commit you start from with `
 
 ## RED: Write a Failing Test
 
-Write one minimal test that expresses the behaviour you want. Name it as a complete phrase describing the behaviour. Exercise real code.
+Choose an example from the requirement or bug report. Use the existing test that demonstrates it, or write one that exercises the code and checks the expected outcome.
 
 <Good>
 ```typescript
-test('retries failed operations 3 times', async () => {
+test('returns the result when the third attempt succeeds', async () => {
   let attempts = 0;
   const operation = () => {
     attempts++;
@@ -88,8 +88,8 @@ Confirm:
 - The failure message is the one you expected
 - The failure is because the feature is missing, not because of a typo or import error
 
-If the test passes, you are exercising behaviour that already exists. Fix the test.
-If the test errors, fix the error and re-run until the test fails for the right reason.
+If a setup error prevents the test from exercising the behaviour, fix the setup and run the test again.
+If the test passes, compare the example with the requirement. If the code already meets the requirement, no production change is needed. If the example misses a required case, exercise that case.
 
 ## GREEN: Minimal Code to Pass
 
@@ -136,11 +136,11 @@ npm test path/to/test.test.ts
 
 Confirm:
 
-- The new test passes
+- The test that demonstrated the missing behaviour passes
 - All other tests still pass
 - Output is pristine, no warnings, no stray errors
 
-If the new test fails, fix the code, not the test.
+If that test still fails, fix the code.
 If other tests fail, fix them now before continuing.
 
 ## REFACTOR: Clean Up While Green
@@ -155,11 +155,11 @@ Keep every test green throughout. Do not add new behaviour during refactor.
 
 ## Repeat
 
-Write the next failing test for the next piece of behaviour.
+Return to RED for the next required behaviour.
 
 ## PRUNE: Every Test Earns Its Place
 
-Prune once, after the last behaviour of the piece of work is green and refactored. The prune comes before the Completion Gate and any review. Each cycle justified one test against one behaviour, but together the tests overlap. Common examples are a second case from the same input class and an assertion on incidental structure. Others are a test of a mock and a test of a helper extracted during REFACTOR. A test that catches no defect another test misses costs maintenance and protects nothing. The prune applies to bug fixes under the same rules, so a regression test earns its place like any other test.
+After the last refactor, review the tests together before the Completion Gate and the code review. Include tests that drove bug fixes.
 
 ### Scope
 
@@ -169,10 +169,10 @@ The prune covers every test in every touched file, whether this work added the t
 
 1. **Build the touched-file list.** Take `git diff --name-only <base>` and the untracked files from `git status --porcelain -uall`. Remove the files recorded as already changed at the base. Then add back each of those files that you edited during this work.
 2. **Dispatch the auditor.** Fill the prompt template below and dispatch it with `Agent`. Pass no session history, and let the dispatch inherit the session model.
-3. **Check each surviving test.** Every REMOVE names a surviving test. A valid survivor is a KEEP in the same audit or a test outside that audit's `[SCOPE]`. It can also be `none`, when the removed test cannot fail. If a REMOVE fails this check, treat it as KEEP.
-4. **Apply the removals.** Apply every REMOVE, unless you can name a defect that only that test catches and the auditor missed. Keep such a test and state its defect in your completion report.
+3. **Check the evidence for each REMOVE.** Verify that the named survivors still catch every regression the candidate covers after the proposed edits. Survivors must be KEEP tests or tests outside `[SCOPE]`. Accept `none` only when the candidate checks no intended behaviour. If the evidence is incomplete, keep the test and explain why.
+4. **Apply the verified findings.** Remove redundant tests and narrow any KEEP assertions that also check incidental details.
 5. **Remove test cases, never files.** Deleting a tracked file is destructive under `../../rules/common/git.md`. If the removals would leave a file with no tests, keep its last test. Report that file to your human partner.
-6. **Return to RED for an uncovered behaviour.** If the auditor reports a behaviour with no test, write its failing test and run the cycle. Then prune again with `[SCOPE]` set to only the tests added since the previous audit.
+6. **Check uncovered behaviours.** Exercise each reported gap with an example of the required behaviour. Use Verify RED to interpret the result. For behaviour implemented in this work, verify the test against the code without that change. Audit any added tests with `[SCOPE]` set to their names.
 7. **Verify GREEN.** Run the full suite. Confirm that every test passes and that the output is pristine.
 
 If `Agent` is unavailable, answer the auditor's questions yourself over the same scope. State in your completion report that the audit was a self-audit.
@@ -214,19 +214,15 @@ Agent (general-purpose):
 
     ## For Each Test
 
-    1. Name the concrete defect in the production code that makes this test
-       fail. If you cannot name one, the test cannot fail. Its verdict is
-       REMOVE, with the surviving test `none`.
-    2. Look for another test, in any file, that also fails on that defect.
-    3. If one exists, the verdict is REMOVE, and that test is the surviving
-       test. Otherwise the verdict is KEEP, with the defect that only this
-       test catches.
+    For each REMOVE, trace every outcome the test protects to a surviving
+    test. Identify the input and assertion that catch the same regression.
+    Use the assertions that will remain after any narrowing. Name only KEEP
+    tests or tests outside the audit as survivors. If the test protects no
+    intended behaviour, use `none` and explain what it actually checks.
 
-    A surviving test is valid only when it is a KEEP in this audit, a test
-    outside the tests you were asked to audit, or `none` because the removed
-    test cannot fail. Check every REMOVE against that rule
-    before you return. Two duplicates that each name the other cannot both be
-    removed, so keep one of them.
+    If removing the test leaves a gap, mark it KEEP and name the regression
+    that could then pass. Flag incidental assertions to narrow. If the
+    evidence for removal is uncertain, mark it KEEP and explain the uncertainty.
 
     ## Coverage
 
@@ -238,8 +234,8 @@ Agent (general-purpose):
     ## Test Audit
 
     **Verdicts:**
-    - `file` :: `test name`: KEEP - [the defect only this test catches]
-    - `file` :: `test name`: REMOVE - survivor `file` :: `test name` - [the shared defect]
+    - `file` :: `test name`: KEEP - [regression or uncertainty; assertions to narrow, if any]
+    - `file` :: `test name`: REMOVE - [outcome -> surviving file, test and assertion for each outcome; or `none` and why]
 
     **Uncovered behaviours:** [each behaviour with no covering test, or `none`]
 
@@ -292,14 +288,13 @@ Extract validation for multiple fields if the pattern repeats.
 Before claiming the piece of work complete, confirm every box:
 
 - [ ] Every new behaviour has a test
-- [ ] You watched each test fail before implementing
-- [ ] Each test failed for the expected reason, not a typo or import error
+- [ ] For each behaviour you changed, you observed the expected test failure without the change and a pass with it
 - [ ] You wrote only the minimal code to pass each test
 - [ ] All tests pass
 - [ ] Output is pristine
 - [ ] Tests exercise real code, mocks only at true boundaries
 - [ ] Edge cases and error paths that the behaviour defines each have a test
-- [ ] The prune ran, and every remaining test in the touched files names a defect that only it catches, or was kept under step 3 or step 5 of the prune
+- [ ] The prune ran, and you verified coverage for every removal
 
 If any box is unchecked, you skipped part of the cycle.
 
@@ -333,7 +328,6 @@ You will be tempted to skip TDD. Every excuse below means **recover a genuine RE
 If any of the following is true, stop immediately and recover a genuine RED, watching the test fail for the right reason before the code that passes it is accepted. If the production code already exists, stash or disable it until you have watched that failure:
 
 - You wrote code before a test
-- A test passed immediately on its first run
 - You cannot explain why a test failed
 - You are about to say "just this once" or "this case is different"
 
