@@ -2,14 +2,21 @@
 
 ## Commits
 
-You **MAY** commit without asking, within the rules below. Use Conventional Commits (`<type>: <description>`; types `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`, `build`, `style`, `revert`): imperative mood, lowercase after the type, no trailing full stop, under 72 characters. An optional body explains why, wraps at 72, and references tickets.
+You can commit locally without asking. Include only changes that belong to the requested task.
 
-You **MUST NOT** add `Co-Authored-By` lines, AI attribution, "Generated with", or any similar byline.
+Use a Conventional Commits subject: `<type>: <description>`.
+Choose from `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`, `build`, `style`, or `revert`.
+Start the description with a lowercase imperative verb. Keep the whole subject under 72 characters and omit the trailing full stop.
 
-## Pushes Are Forbidden
+Prefer a subject alone. Add a brief body only when the reader needs more context to understand the reason or consequence. Leave a blank line before the body. If the work has a ticket, reference it in a footer.
 
-You **MUST NOT** run `git push` or any variant. The user pushes when ready; if a workflow appears to require one, stop and say what needs to happen next.
+Omit co-author lines, AI attribution, and generator bylines from commit messages.
 
-## Destructive Commands Are Forbidden
+## Pushes
 
-You **MUST NOT** run destructive version-control commands without explicit, specific permission for that exact action; permission for one destructive action is not permission for another. Destructive includes, non-exhaustively: `git reset --hard`; working-tree-discarding `git checkout --` or `git restore`; `git clean -f`; `git branch -D`; rebasing or amending pushed commits; `git stash drop` or `clear`; deleting pushed tags; deleting tracked files. Read-only and additive commands (`status`, `log`, `diff`, `add`, `commit`, `fetch`, `switch` to an existing branch, `stash push`) are permitted in workflows the user has asked for.
+Only the user pushes. If a workflow requires a push, stop and tell the user what to push.
+
+## Destructive Actions
+
+Before a destructive action, get the user's explicit permission for that action and its target.
+This includes discarding uncommitted changes, deleting tracked or untracked files, force-deleting branches, dropping stashes, rewriting pushed commits, and deleting pushed tags.
