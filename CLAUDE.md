@@ -26,7 +26,7 @@ Content has exactly one canonical home. Finding the same content in two or more 
 - **Duplication**, the same content in two or more homes, is a defect whether or not sync notes link the copies. Fix it: pick the canonical home and make every other occurrence a reference to it.
 - **Load-bearing structure**, two files sharing a shape (a heading layout, a table skeleton) but carrying different content, is not duplication at all and needs no reconciling.
 
-Where canonical content must reach a dispatched agent, embed a placeholder in the skill's `SKILL.md` prompt template. Fill it at dispatch from the canonical source. For example, `design-review` uses its own category table. Two placeholders use always-on rules:
+Where canonical content must reach a dispatched agent, embed a placeholder in the skill's `SKILL.md` prompt template. Fill it at dispatch from the canonical source. Two placeholders use always-on rules:
 
 - `[SEVERITY_TABLE]`: `work-review-request` uses the severity table in `rules/common/code-review.md`.
 - `[TEST_VALUE_RULE]`: `work-tdd` uses the Meaningful Assertions section of `rules/common/testing.md` for its auditor.

@@ -81,12 +81,17 @@ test_substitutions_produce_the_opencode_forms() {
   local m_entries=()
   _install_everything "$base" m_entries > /dev/null
 
-  grep -qF 'dispatch it with `task`' "$base/skills/work-tdd/SKILL.md" \
-    || { _fail "$name" "work-tdd should dispatch with \`task\`"; return; }
-  grep -qxF 'task (general):' "$base/skills/work-tdd/SKILL.md" \
-    || { _fail "$name" "work-tdd prompt template header should be 'task (general):'"; return; }
-  grep -qF 'subagent_type: "explore"' "$base/skills/design-review/SKILL.md" \
-    || { _fail "$name" "design-review should use the explore subagent"; return; }
+  grep -qF '`subagent`' "$base/skills/work-tdd/SKILL.md" \
+    || { _fail "$name" "work-tdd should name the subagent tool"; return; }
+  local skill agent
+  for skill in design-review work-review-request work-tdd; do
+    agent=general
+    [[ "$skill" == design-review ]] && agent=explore
+    if ! sed -n '/^subagent:$/,/^```$/p' "$base/skills/$skill/SKILL.md" | grep -xF "  agent: \"$agent\"" > /dev/null; then
+      _fail "$name" "$skill should dispatch subagent with agent \"$agent\""
+      return
+    fi
+  done
   grep -qF 'opencode models' "$base/skills/work-review-request/SKILL.md" \
     || { _fail "$name" "work-review-request should enumerate models via opencode models"; return; }
   grep -qF '`question`' "$base/skills/design-dialogue/SKILL.md" \
@@ -128,13 +133,16 @@ test_claude_install_leaves_tool_names_alone() {
   base="$(mktemp -d)"
   trap "rm -rf '$base'" RETURN
 
-  local m_entries=() no_common=() no_lang=() skills=("design-dialogue")
+  local m_entries=() no_common=() no_lang=() skills=(design-dialogue design-review work-review-request work-tdd)
   run_claude_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-claude" m_entries no_common no_lang skills > /dev/null
 
-  if ! cmp -s "$SKILLS_SOURCE/design-dialogue/SKILL.md" "$base/skills/design-dialogue/SKILL.md"; then
-    _fail "$name" "the Claude Code install must copy skills verbatim"
-    return
-  fi
+  local skill
+  for skill in "${skills[@]}"; do
+    if ! cmp -s "$SKILLS_SOURCE/$skill/SKILL.md" "$base/skills/$skill/SKILL.md"; then
+      _fail "$name" "the Claude Code install must copy $skill verbatim"
+      return
+    fi
+  done
 
   _pass "$name"
 }

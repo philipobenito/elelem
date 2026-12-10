@@ -56,7 +56,7 @@ Resolve the model at dispatch time, every time:
 4. **Assess new evidence before acting on the status.** Apply [Using Review Evidence](../../rules/common/code-review.md#using-review-evidence) even when the reviewer approves with only recommendations. If you recommend changing the approved design, pause with your recommendation, its trade-off and every open finding. If the user retains the design, resume with the status below. If the user changes the design, carry every open finding into the review of the revised implementation. Where the new design removes a finding's cause, record that reason when closing it.
    - **Approved** with no issues listed: go to step 7.
    - **Approved** with Minor issues listed, or **Issues Found**: go to step 5.
-   - **Neither, or the dispatch failed**: see "When the Dispatch Fails" below.
+   - **The launch failed, or the completed report has neither status**: see "When the Dispatch Fails" below.
 
 5. **Process the findings through `work-review-receive` in the lead session.** Verify each item, push back where the reviewer is wrong, and implement what survives in severity order.
 
@@ -100,7 +100,7 @@ The re-dispatch is scoped to the complex fixes. The reviewer judges those fixes 
 
 ### When the Dispatch Fails
 
-A dispatch that returns no usable status, reports BLOCKED, or errors has reviewed nothing, so it spends no budget. Retry it once, one tier up where a higher tier remains, otherwise at the same tier. If the retry also fails, return **Issues outstanding** with the dispatch failure as the outstanding item, so the decision reaches a human rather than a third attempt.
+After a successful launch, use the child’s completed report as the review result. If the launch fails or the child finishes without a usable status (including BLOCKED or an error), the attempt spends no review budget. Retry once at the next model tier if available, otherwise at the same tier. If the retry also fails to produce a usable status, return **Issues outstanding** with the failure.
 
 ## The Reviewer Prompt
 
@@ -119,7 +119,8 @@ Fill every placeholder; leave none unreplaced in the dispatched prompt.
 | `[SEVERITY_TABLE]`       | The severity table from the always-on code review rules, pasted whole. That table is the canonical copy and this template deliberately does not restate it, so an edit there reaches every dispatched reviewer with no second copy to keep in sync. |
 
 ```yaml
-Agent (general-purpose):
+Agent:
+  subagent_type: "general-purpose"
   description: "Code review: [WHAT_WAS_IMPLEMENTED]"
   prompt: |
     You are reviewing a change for production readiness.

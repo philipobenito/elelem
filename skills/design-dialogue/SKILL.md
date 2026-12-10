@@ -29,8 +29,8 @@ For a streamed CSV export, read the importer before asking about partial files. 
 
 Group related decisions and ask for approval on each group before moving on. A settled proposal can be agreed in one block.
 
-Consolidate the design into one summary that an implementer can use without the conversation. State the goal, scope and acceptance criteria: how will the user tell the change meets the goal? Describe the architecture, components, interfaces, data flow, error handling and tests that matter to the change.
+Consolidate the design into one summary that an implementer can use without the conversation. State the goal, scope and acceptance criteria: how will the user tell the change meets the goal? Name the constraint or trade-off that determined the approach. Describe the architecture, components, interfaces, data flow, error handling and tests that matter to the change.
 
-Invoke [design review](../design-review/SKILL.md) on the summary and follow its return contract. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they only say “looks fine”, confirm that they approve the design before proceeding. If they change its meaning, submit the revision for review before asking again.
+Invoke [design review](../design-review/SKILL.md) on the summary and follow its return contract. When you show the user a revised summary, point out each review fix that could change what gets built. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they only say “looks fine”, confirm that they approve the design before proceeding. If they change its meaning, submit the revision for review before asking again.
 
 After approval, if plan mode is active, use `ExitPlanMode` with the approved summary. Ask whether to create tickets first or start implementation. For tickets, invoke [design handoff](../design-handoff/SKILL.md); for implementation, proceed with the approved design.

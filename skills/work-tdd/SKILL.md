@@ -190,7 +190,8 @@ Fill every placeholder, and leave none unreplaced in the dispatched prompt.
 | `[TEST_VALUE_RULE]` | The Meaningful Assertions section of `../../rules/common/testing.md`, pasted whole. That rule file is always on, so its canonical text is in context at dispatch. |
 
 ```yaml
-Agent (general-purpose):
+Agent:
+  subagent_type: "general-purpose"
   description: "Test audit: [WHAT_WAS_BUILT]"
   prompt: |
     You are auditing tests so that every test earns its place. You change

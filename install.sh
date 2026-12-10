@@ -603,9 +603,9 @@ OPENCODE_SUBST_FROM=(
   'Enter plan mode with `EnterPlanMode`; if the tools are deferred, load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first'
   'use `ExitPlanMode` with the approved summary'
   'reading the values the `Agent` tool'"'"'s `model` parameter accepts'
-  '^Agent (general-purpose):'
   '^Agent:'
   'subagent_type: "Plan"'
+  'subagent_type: "general-purpose"'
   '`AskUserQuestion`'
   '`Agent`'
 )
@@ -613,11 +613,11 @@ OPENCODE_SUBST_TO=(
   'Ask the user to switch to the Plan agent (Tab) before designing unless it is already active'
   'ask the user to switch back to the Build agent (Tab) and wait for the switch'
   'running `opencode models` with the `shell` tool, which lists every available model, one per line'
-  'task (general):'
-  'task:'
-  'subagent_type: "explore"'
+  'subagent:'
+  'agent: "explore"'
+  'agent: "general"'
   '`question`'
-  '`task`'
+  '`subagent`'
 )
 
 # Rewrites Claude Code tool names in one installed markdown file to their

@@ -41,7 +41,7 @@ The installer prompts for scope (user `~/.config/opencode/` or project `<project
 
 What differs from Claude Code:
 
-- Tool names are rewritten as the files are copied: `AskUserQuestion` becomes `question`, `Agent` becomes `task`, and so on. The plan-mode steps become instructions to switch between the Plan and Build agents with Tab, because OpenCode has no plan-mode tools. The substitution table is in `install.sh`; a test fails if a Claude Code tool name survives it.
+- `install.sh` rewrites tool names and arguments for OpenCode V2. `AskUserQuestion` becomes `question`. `Agent` becomes `subagent`, with `agent: "explore"` for design review and `agent: "general"` for code review and test audits. The plan-mode steps use Tab to switch between the Plan and Build agents.
 - OpenCode has no path-based rule activation, so a selected language pack loads in every session.
 - `opencode.json` is merged, never replaced: the installer adds and removes only its own `rules/...` entries and leaves every other key and instruction alone. It is not recorded in the manifest, so uninstalling never deletes it.
 - An existing `AGENTS.md` that elelem did not write is left untouched.
