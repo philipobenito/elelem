@@ -7,7 +7,7 @@ description: Use for reported bugs, errors, crashes, regressions, failing or fla
 
 Lead the investigation through the steps below in order. Share findings at each step boundary and follow the user's redirection. If you are unsure how much the user wants to steer, invite their input before choosing the next direction. You **MUST NOT** attempt a fix until you have reproduced the failure against the current code, shown what caused it and obtained the user's explicit approval for the fix.
 
-Follow [Record the Base](../work-tdd/SKILL.md#before-the-first-red-record-the-base) before running the reproduction, adding diagnostics, editing files or dispatching a check. Remove your temporary diagnostics before the regression test or handover. Preserve existing edits and report any investigation changes that remain.
+Follow [Record the Base](../work-tdd/SKILL.md#record-the-base) before running the reproduction, adding diagnostics, editing files or dispatching a check. Remove your temporary diagnostics before the regression test or handover. Preserve existing edits and report any investigation changes that remain.
 
 ## Establish the Failure
 
@@ -46,7 +46,7 @@ Present the cause and proposed fix together. **Wait for the user's explicit appr
 ## Fix and Verify
 
 1. Use an existing regression test or write one. Observe it fail for the reported reason before applying the approved fix. For an intermittent failure, control the trigger. If the test cannot distinguish the fix from a passing rerun, **stop before implementation**. Report **Blocked** with the captured failure and the condition you cannot reproduce reliably.
-2. Apply the approved fix and observe the test pass. Follow [PRUNE: Every Test Earns Its Place](../work-tdd/SKILL.md#prune-every-test-earns-its-place) using the recorded base.
+2. Apply the approved fix and observe the test pass. Follow [Audit the Tests](../work-tdd/SKILL.md#audit-the-tests) using the recorded base.
 3. Invoke [code review](../work-review-request/SKILL.md) on the uncommitted fix and tests against that base. Proceed only on **Approved**.
 4. Follow [verification](../work-verification/SKILL.md). Run the full relevant suite fresh and confirm the regression test, or its named surviving test after pruning, passes.
 

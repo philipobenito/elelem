@@ -213,7 +213,7 @@ test_only_selected_skills_are_installed_with_all_their_files() {
   run_claude_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-claude" manifest_entries no_common no_lang skills_selected
 
   local expected
-  for expected in work-tdd/SKILL.md work-tdd/testing-anti-patterns.md design-recovery/SKILL.md design-recovery/per-system-fetch.md; do
+  for expected in work-tdd/SKILL.md design-recovery/SKILL.md design-recovery/per-system-fetch.md; do
     if [[ ! -f "$base/skills/$expected" ]]; then
       _fail "$name" "expected skills/$expected to be installed"
       return

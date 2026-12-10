@@ -11,7 +11,7 @@ Match the comparison to the requested scope. Pin commit references to SHAs and r
 
 - **Single commit:** Compare the commit with its parent. For a root commit use `git show --root "$target"`; for a merge commit establish which parent the caller intends to compare.
 - **Cumulative change:** Use the supplied or recorded starting commit as the base. For branch work without one, use the merge base of the target (`HEAD` for the working tree) and the intended base branch. For a committed target use `git diff "$base" "$target"`.
-- **Working tree:** Use `git diff "$base"` and `git status --porcelain -uall`. Compare with the [starting file list](../work-tdd/SKILL.md#before-the-first-red-record-the-base) when available. Identify the tracked changes and individual untracked files belonging to the task, including task edits in previously dirty files. Give the reviewer those boundaries and the untracked paths to read directly.
+- **Working tree:** Use `git diff "$base"` and `git status --porcelain -uall`. Compare with the [starting file list](../work-tdd/SKILL.md#record-the-base) when available. Identify the tracked changes and individual untracked files belonging to the task, including task edits in previously dirty files. Give the reviewer those boundaries and the untracked paths to read directly.
 
 If the boundary cannot be established, return **Range unknown**. If the agreed range contains no task changes, return **Nothing to review**.
 
