@@ -1,84 +1,63 @@
 # elelem
 
-Rules and skills for Claude Code and OpenCode, with an interactive installer.
+Install rules and workflow skills for Claude Code, Codex and OpenCode v2.
 
-### Codex support removed
-
-This repository previously supported Codex as well. That support has been removed. If you have an existing Codex installation from an earlier version of this repo, the `.elelem-manifest-codex` manifest file and the files it lists are orphaned: `uninstall.sh` does not read them. Remove those files by hand (using the old manifest as a guide), or stay on an older tag of this repo if you still need Codex.
-
-## Quick start
+## Quick Start
 
 ```sh
 ./install.sh
 ```
 
-`install.sh` is the only entry point. It asks which harness to install for (Claude Code or OpenCode), then prompts for scope, language packs and skills.
+Choose a harness, a project or user installation, language packs and skills. Common rules always install. Language packs start unselected and skills start selected. Running the installer again for the same target updates its selections and removes files you deselect.
 
-Common rules always install in full. Language packs start unselected. Skills are chosen one by one and start selected; deselect any you do not want. Re-running the installer against the same target removes anything you previously installed but have now deselected.
+## Codex and OpenCode
+
+Both harnesses discover [the same skills](https://opencode.ai/docs/skills) in `.agents/skills/`. The installer copies each selected skill directory unchanged, including supporting files. It leaves `opencode.json`, `opencode.jsonc` and `config.toml` alone.
+
+### Project Scope
+
+Choose Codex, OpenCode or both. All three choices install the same files, so one project installation serves both harnesses.
+
+```text
+<project>/
+├── AGENTS.md
+└── .agents/
+    ├── rules/
+    │   ├── common/
+    │   └── python/
+    └── skills/
+        └── work-tdd/
+            └── SKILL.md
+```
+
+The installer adds a marked section to `AGENTS.md`. Keep your own text outside the markers. OpenCode uses [AGENTS.md in preference to CLAUDE.md](https://opencode.ai/docs/instructions) in the same directory. Codex gives a non-empty `AGENTS.override.md` priority over `AGENTS.md`.
+
+### User Scope
+
+Choose Codex, OpenCode or both to select which guides to install.
+
+- Codex reads `$CODEX_HOME/AGENTS.md`, normally `~/.codex/AGENTS.md`.
+- OpenCode reads `$XDG_CONFIG_HOME/opencode/AGENTS.md`, normally `~/.config/opencode/AGENTS.md`.
+
+Both use `~/.agents/rules/` and `~/.agents/skills/`. Adding a second guide or changing selections updates all guides for that user installation. Both harnesses can discover the shared skills even if you install only one guide.
+
+### How Rules Load
+
+The managed section contains the common rules in full. It tells the agent to read the selected language rules when working on matching files. This depends on the agent following the instructions. The installer checks that the project guide fits within [Codex’s default 32 KiB budget](https://developers.openai.com/codex/guides/agents-md/). Additional nested guides also count towards the project budget.
+
+Links inside each skill resolve from its own directory. For example, `../../rules/common/testing.md` from `.agents/skills/work-tdd/SKILL.md` reaches `.agents/rules/common/testing.md`. The installer adjusts links in the embedded rules for each guide’s location.
+
+### Existing Files
+
+Keep the installer checkout and its ignored `.elelem-manifests/` directory. It records the installed files and managed section for each target. The shared installer stops if a destination file is unmanaged or an installed file or section has changed. Save any local changes and move conflicting files aside before retrying. Leave unrelated skills in place.
+
+OpenCode’s native skill directories take precedence over `.agents/skills/`. If you have an existing native elelem installation, use `./uninstall.sh` to remove it first. Check the OpenCode configuration for unused instruction globs afterwards. OpenCode can also discover skills from `.claude/skills/` when an ID is absent from `.agents/skills/`.
 
 ## Claude Code
 
-The installer prompts for scope (user `~/.claude/` or project `<project>/.claude/`), language packs and skills. It installs:
+Choose user scope for `~/.claude/` or project scope for `<project>/.claude/`. The installer copies rules under `rules/` and skills under `skills/`. Claude Code loads common rules unconditionally and uses the language rules’ `globs:` frontmatter for matching files.
 
-- Rules under `~/.claude/rules/` or `<project>/.claude/rules/`
-- Skills under `~/.claude/skills/` or `<project>/.claude/skills/`
-
-Common rules (no frontmatter) load unconditionally. Language packs use `globs:` frontmatter and load when Claude reads matching files.
-
-After installing, verify inside Claude Code with `/memory`.
-
-### User-scope caveat
-
-User-scope path-scoped rules have a known issue ([claude-code#21858](https://github.com/anthropics/claude-code/issues/21858)) where `globs:` frontmatter is not honoured under `~/.claude/rules/`. Common rules (no frontmatter) are unaffected. Prefer project scope if you rely on language packs.
-
-## OpenCode
-
-The installer prompts for scope (user `~/.config/opencode/` or project `<project>/.opencode/`), language packs and skills. It requires `jq` and `perl`. It installs:
-
-- Rules under `<base>/rules/`, listed in the `instructions` array of `<base>/opencode.json`
-- Skills under `<base>/skills/`
-- An `AGENTS.md` index of the installed rules at `<base>/AGENTS.md`
-
-What differs from Claude Code:
-
-- `install.sh` rewrites tool names and arguments for OpenCode V2. `AskUserQuestion` becomes `question`. `Agent` becomes `subagent`, with `agent: "explore"` for design review and `agent: "general"` for code review and test audits. The plan-mode steps use Tab to switch between the Plan and Build agents.
-- OpenCode has no path-based rule activation, so a selected language pack loads in every session.
-- `opencode.json` is merged, never replaced: the installer adds and removes only its own `rules/...` entries and leaves every other key and instruction alone. It is not recorded in the manifest, so uninstalling never deletes it.
-- An existing `AGENTS.md` that elelem did not write is left untouched.
-
-OpenCode also reads `~/.claude/` as a fallback. If you have installed for Claude Code as well, set `OPENCODE_DISABLE_CLAUDE_CODE=1` in your shell so OpenCode does not load both copies.
-
-## Layout
-
-```text
-.
-├── install.sh            Installer; prompts for harness, scope and selections
-├── uninstall.sh           Reads the manifests and removes the installs
-├── _tests/                Test scripts and fixtures for the installers
-├── rules/
-│   ├── common/           Always-on rules (no frontmatter)
-│   │   ├── language.md
-│   │   ├── coding-style.md
-│   │   ├── verification.md
-│   │   └── ...
-│   └── python/           Path-scoped rules (with `globs:` frontmatter)
-│       ├── coding-style.md
-│       ├── testing.md
-│       └── tooling.md
-├── skills/                Workflow skills with their own SKILL.md
-│   ├── debug-investigation/
-│   │   ├── SKILL.md      The procedure
-│   │   └── ...
-│   └── ...
-├── .elelem-manifest-claude     Written by install.sh for Claude Code; read by uninstall.sh
-└── .elelem-manifest-opencode   Written by install.sh for OpenCode; read by uninstall.sh
-```
-
-- `rules/common/` rules have no frontmatter and load unconditionally.
-- Language packs (`rules/python/`, `rules/typescript/`, etc.) use `globs:` frontmatter and are auto-loaded by Claude Code when matching files are read.
-- Each skill folder has a `SKILL.md` that defines the procedure and carries any prompt templates for read-only agents. Some skills ship reference material that `SKILL.md` reads on demand.
-
-`rules/` and `skills/` keep the same internal structure once installed, which is what lets files reference each other across the tree. See `CLAUDE.md` for the cross-reference convention itself.
+User-scope path activation has a [known issue](https://github.com/anthropics/claude-code/issues/21858). Prefer project scope if you rely on language packs.
 
 ## Uninstalling
 
@@ -86,9 +65,11 @@ OpenCode also reads `~/.claude/` as a fallback. If you have installed for Claude
 ./uninstall.sh
 ```
 
-`uninstall.sh` reads `.elelem-manifest-claude` and `.elelem-manifest-opencode`, whichever exist. Each records the install base and every file `install.sh` wrote there. For each one it shows the planned removal (files to delete and directories to prune if they end up empty), asks for confirmation, then deletes the listed files, prunes any directories left empty, and removes the manifest file itself. For OpenCode it also removes elelem's entries from `opencode.json`, keeping everything else in it. Files not recorded in the manifest are left untouched.
+Review the removal plan for each target. Select **Proceed with removal** to confirm. An unselected prompt leaves that target in place.
 
-## Writing a new language pack
+A project has one shared guide. User guides can be removed separately. The last removal for a target removes its managed rules and skills. Text outside the managed section and unrelated files remain. The uninstaller also recognises `.elelem-manifest-claude` and `.elelem-manifest-opencode`. It never edits OpenCode configuration.
+
+## Writing a New Language Pack
 
 Create `rules/<language>/<topic>.md` and start the file with the only frontmatter format that is known to work reliably:
 
@@ -124,16 +105,6 @@ paths:
 ---
 ```
 
-## Rule authoring conventions
-
-- British English (see `rules/common/language.md`)
-- No emojis, no em/en-dashes in prose
-- Keep rules concise. If a rule needs a long explanation, it is probably two rules
-- See `CLAUDE.md` for RFC 2119 keyword usage and cross-reference conventions
-
 ## Verification
 
-After any change to rules or skills:
-
-1. Run `./install.sh` against a test project.
-2. For Claude Code, open it in that project and run `/memory` to confirm expected files are listed. For OpenCode, check that `<project>/.opencode/opencode.json` lists the rules and that the skills appear in a session.
+Start a new session in the target project. For Codex, inspect `codex debug prompt-input` for common rule text and the installed skill names. For OpenCode, check the skill picker and ask which instructions apply. For Claude Code, run `/memory`.

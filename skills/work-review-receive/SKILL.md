@@ -18,7 +18,7 @@ When replying to a GitHub inline comment, reply in its thread: `gh api repos/{ow
 
 ## Return Contract
 
-- **Applied.** List each verified fix and each declined suggestion with its reason. For a dispatched review, pass disputed findings and their evidence to [Requesting Code Review](../work-review-request/SKILL.md) for the reviewer follow-up.
+- **Applied.** List each verified fix and each declined suggestion with its reason. For a dispatched review, pass disputed findings and their evidence to `work-review-request` for the reviewer follow-up.
 - **Clarification required.** Return all open questions to the user before implementing any part of the batch.
 - **Pushback pending.** A disagreement with the feedback author needs an answer. Give the disputed finding, evidence and response needed. The lead handles a dispatched review through the **Applied** route above.
 - **Escalated.** A finding conflicts with an approved decision. Give the user the decision, the conflicting evidence and the choice required before proceeding.

@@ -5,43 +5,39 @@ description: Independently assesses whether a consolidated design fits the user'
 
 # Design Review
 
-If [design dialogue](../design-dialogue/SKILL.md) has not supplied a single summary that stands on its own, return **Not consolidated**. The caller assembles the summary and submits it. A gap in an otherwise self-contained design is a finding for the reviewer.
+If `design-dialogue` has not supplied a single summary that stands on its own, return **Not consolidated**. The caller assembles the summary and submits it. A gap in an otherwise self-contained design is a finding for the reviewer.
 
 ## Dispatch the Reviewer
 
-Use `Agent` to dispatch a fresh, read-only reviewer with the session model. Paste the full summary in the prompt. Pass no conversation history.
+Dispatch a fresh, read-only design reviewer. Paste the full summary in the prompt. Pass no conversation history.
 
-```yaml
-Agent:
-  subagent_type: "Plan"
-  description: "Review design summary"
-  prompt: |
-    [DESIGN SUMMARY]
+```text
+[DESIGN SUMMARY]
 
-    Start with the decision that matters most to the user's goal. Check the
-    assumption behind it against relevant code, tests or documentation.
-    Look for evidence that would change your recommendation, including an
-    existing capability the summary overlooks. If you cannot verify a material
-    claim, say what remains unknown. If the evidence contradicts it, cite
-    the source and explain the conflict.
+Start with the decision that matters most to the user's goal. Check the
+assumption behind it against relevant code, tests or documentation.
+Look for evidence that would change your recommendation, including an
+existing capability the summary overlooks. If you cannot verify a material
+claim, say what remains unknown. If the evidence contradicts it, cite
+the source and explain the conflict.
 
-    If another approach materially better serves the goal, lead with it.
-    Name the decision to reconsider, cite what you found, and compare the
-    benefit and cost of the alternative with the proposed design. If the
-    choice turns on an unknown constraint, say what answer would change it.
-    A familiar approach that fits the evidence can be approved.
+If another approach materially better serves the goal, lead with it.
+Name the decision to reconsider, cite what you found, and compare the
+benefit and cost of the alternative with the proposed design. If the
+choice turns on an unknown constraint, say what answer would change it.
+A familiar approach that fits the evidence can be approved.
 
-    Could an implementer build the intended behaviour and tell whether it
-    meets the acceptance criteria? Flag gaps, contradictions or ambiguities
-    that would change what gets built. Flag work outside the goal, complexity
-    the requirements do not justify, or independent changes better planned
-    separately.
+Could an implementer build the intended behaviour and tell whether it
+meets the acceptance criteria? Flag gaps, contradictions or ambiguities
+that would change what gets built. Flag work outside the goal, complexity
+the requirements do not justify, or independent changes better planned
+separately.
 
-    Return Issues Found for a material design challenge or a gap that would
-    prevent a sound plan. Otherwise return Approved. For each finding, state
-    the consequence and what the summary must settle. Where the user has a
-    choice, name the viable options and what each would mean for their goal.
-    List advisory recommendations separately. Keep the repository read-only.
+Return Issues Found for a material design challenge or a gap that would
+prevent a sound plan. Otherwise return Approved. For each finding, state
+the consequence and what the summary must settle. Where the user has a
+choice, name the viable options and what each would mean for their goal.
+List advisory recommendations separately. Keep the repository read-only.
 ```
 
 ## Return Contract

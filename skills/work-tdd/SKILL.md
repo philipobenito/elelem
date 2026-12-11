@@ -22,32 +22,28 @@ Exercise behaviour through the interface callers use. Keep test-only setup, insp
 
 After the last refactor and before code review, audit every test in each file this work touched, including pre-existing tests and inline tests in production files. Use `git diff --name-only <base>` and the individual untracked paths from `git status --porcelain -uall`. Exclude pre-existing changes this work did not touch. Tests in other files can supply evidence of coverage; report any redundancy noticed there separately.
 
-Dispatch a read-only auditor with `Agent`, inheriting the session model with no session history. Supply the agreed behaviours, files and audit scope. Paste [Meaningful Assertions](../../rules/common/testing.md#meaningful-assertions) into `[TEST_VALUE_RULE]`.
+Dispatch a fresh, read-only test auditor without session history. Supply the agreed behaviours, files and audit scope. Paste [Meaningful Assertions](../../rules/common/testing.md#meaningful-assertions) into `[TEST_VALUE_RULE]`.
 
-```yaml
-Agent:
-  subagent_type: "general-purpose"
-  description: "Audit tests for [CHANGE]"
-  prompt: |
-    Required behaviours: [BEHAVIOURS]
-    Files touched: [FILES]
-    Tests to audit: [SCOPE]
-    [TEST_VALUE_RULE]
+```text
+Required behaviours: [BEHAVIOURS]
+Files touched: [FILES]
+Tests to audit: [SCOPE]
+[TEST_VALUE_RULE]
 
-    Read the tests and the production code they exercise. Leave edits and
-    test runs to the lead. For each test, give its file, name and verdict:
-    KEEP: name the regression that could escape and any rows or assertions to cut.
-    REMOVE: explain why the whole test can go.
-    For every test, parameterised row or assertion you propose to remove or
-    narrow, trace each intended outcome it protects to a surviving test,
-    input and assertion that catch the same regression after all edits.
-    If it protects no intended outcome, say what it actually checks.
-    Keep uncertain cases and say what evidence is missing. For each required
-    outcome, including specified failure paths, name a surviving test that
-    checks it or report the gap. Report any redundancy noticed outside scope.
+Read the tests and the production code they exercise. Leave edits and
+test runs to the lead. For each test, give its file, name and verdict:
+KEEP: name the regression that could escape and any rows or assertions to cut.
+REMOVE: explain why the whole test can go.
+For every test, parameterised row or assertion you propose to remove or
+narrow, trace each intended outcome it protects to a surviving test,
+input and assertion that catch the same regression after all edits.
+If it protects no intended outcome, say what it actually checks.
+Keep uncertain cases and say what evidence is missing. For each required
+outcome, including specified failure paths, name a surviving test that
+checks it or report the gap. Report any redundancy noticed outside scope.
 ```
 
-If `Agent` is unavailable, perform the same audit and report that it was a self-audit.
+If subagents are unavailable, perform the same audit and report that it was a self-audit.
 
 Verify the surviving inputs and assertions before applying each cut. Remove tests and rows whose intended outcomes are covered elsewhere or which protect no intended outcome. Narrow assertions that check incidental details. Repair or replace a flaky test that provides the only coverage. Preserve existing user edits. If an entire file is redundant, show the evidence and [ask permission to delete that file](../../rules/common/git.md#destructive-actions).
 

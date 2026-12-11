@@ -14,7 +14,7 @@ Nothing is in context by default. Each file class enters context only under the 
 |-----------------------------------------|--------------------------------------------------------|
 | `CLAUDE.md`                             | Always, in this repository                             |
 | `rules/common/*.md`                     | Always, once installed                                 |
-| `rules/<lang>/*.md`                     | A file matching its `globs:` frontmatter is read       |
+| `rules/<lang>/*.md`                     | The agent works on a matching file                     |
 | `skills/<name>/SKILL.md`                | That skill is invoked                                  |
 | Sibling files in a skill folder         | `SKILL.md` instructs a Read                            |
 | A section of another skill's `SKILL.md` | The citing `SKILL.md` instructs a Read of that section |
@@ -56,9 +56,11 @@ There is no test runner for markdown content; a change here is proven by a comma
 
 The reference checker only resolves cross-references written as relative paths (`./` or `../`). A bare-prefix reference, for example `rules/common/code-review.md` written without a leading `../`, is invisible to it: a broken one passes silently. The checker is a guard against one class of broken reference, not a complete one.
 
-## OpenCode Tool Names
+## Portable Skills
 
-`rules/` and `skills/` are written against Claude Code's tool names. The OpenCode install rewrites them in installed markdown through the substitution table in `install.sh` (`OPENCODE_SUBST_FROM` / `OPENCODE_SUBST_TO`), matching literal text. Rewording a sentence that mentions `AskUserQuestion`, `Agent`, `EnterPlanMode`, `ExitPlanMode` or `ToolSearch`, or the model-enumeration step in `work-review-request`, can stop its entry matching; `_tests/run_install_opencode_tests.sh` fails when that happens. Update the table in the same change.
+Write instructions for the action the agent needs to take. Keep reviewer prompts as plain text. The installer copies skills unchanged for Claude Code, Codex and OpenCode. Keep any necessary distinctions between built-in agent roles in `rules/common/subagents.md`.
+
+Refer to optional skills by their installed name and identify the section to use when needed. A skill can link to its supporting files and to common rules because they install with it. Keep links in common rules relative to their directory, using `./` for siblings. The installer adjusts those links in the copy embedded in each `AGENTS.md`. Codex and OpenCode use a list of language patterns in that guide to decide which additional files to read.
 
 ## Authoring Conventions No Installed Rule Enforces
 

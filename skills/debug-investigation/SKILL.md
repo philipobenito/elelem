@@ -7,7 +7,7 @@ description: Use for reported bugs, errors, crashes, regressions, failing or fla
 
 Lead the investigation through the steps below in order. Share findings at each step boundary and follow the user's redirection. If you are unsure how much the user wants to steer, invite their input before choosing the next direction. You **MUST NOT** attempt a fix until you have reproduced the failure against the current code, shown what caused it and obtained the user's explicit approval for the fix.
 
-Follow [Record the Base](../work-tdd/SKILL.md#record-the-base) before running the reproduction, adding diagnostics, editing files or dispatching a check. Remove your temporary diagnostics before the regression test or handover. Preserve existing edits and report any investigation changes that remain.
+Follow **Record the Base** in `work-tdd` before running the reproduction, adding diagnostics, editing files or dispatching a check. Remove your temporary diagnostics before the regression test or handover. Preserve existing edits and report any investigation changes that remain.
 
 ## Establish the Failure
 
@@ -17,7 +17,7 @@ Run the reported test, command or user action. Capture the input, conditions and
 
 If the failure does not occur, check the reported environment, configuration and data. If you still cannot reproduce it, **stop**. Report **Non-reproducible**, list what you tried and ask for the missing conditions.
 
-Investigative delegation is read-only and limited to reproduction variations and the independent checks under **Test the Hypotheses**. For reproduction, delegate only variations that require no changes to the environment setup. Announce them before dispatching with `Agent`. For every delegated check, require the list of files read and the captured output or code excerpt. Inspect the evidence yourself; a result without supporting evidence leaves the check untested. Do not automate the investigation with an inline `Workflow` script.
+Investigative delegation is read-only and limited to reproduction variations and the independent checks under **Test the Hypotheses**. For reproduction, delegate only variations that require no changes to the environment setup. Announce them before dispatching a subagent. For every delegated check, require the list of files read and the captured output or code excerpt. Inspect the evidence yourself; a result without supporting evidence leaves the check untested. Do not automate the investigation with an inline workflow script.
 
 ## Form a Testable Hypothesis
 
@@ -46,8 +46,8 @@ Present the cause and proposed fix together. **Wait for the user's explicit appr
 ## Fix and Verify
 
 1. Use an existing regression test or write one. Observe it fail for the reported reason before applying the approved fix. For an intermittent failure, control the trigger. If the test cannot distinguish the fix from a passing rerun, **stop before implementation**. Report **Blocked** with the captured failure and the condition you cannot reproduce reliably.
-2. Apply the approved fix and observe the test pass. Follow [Audit the Tests](../work-tdd/SKILL.md#audit-the-tests) using the recorded base.
-3. Invoke [code review](../work-review-request/SKILL.md) on the uncommitted fix and tests against that base. Proceed only on **Approved**.
-4. Follow [verification](../work-verification/SKILL.md). Run the full relevant suite fresh and confirm the regression test, or its named surviving test after pruning, passes.
+2. Apply the approved fix and observe the test pass. Follow **Audit the Tests** in `work-tdd` using the recorded base.
+3. Invoke `work-review-request` on the uncommitted fix and tests against that base. Proceed only on **Approved**.
+4. Follow `work-verification`. Run the full relevant suite fresh and confirm the regression test, or its named surviving test after pruning, passes.
 
 If review or verification cannot pass, report **Blocked** with the outstanding finding or failed check and the state of the change. You **MUST NOT** commit or report **Fixed** until both pass. Then commit the fix and its regression coverage together with a `fix:` message. Report **Fixed** with the cause, regression test, verification command and result.

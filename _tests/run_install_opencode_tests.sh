@@ -1,434 +1,379 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-# shellcheck source=../install.sh
-source "$REPO_ROOT/install.sh"
-# uninstall.sh guards its interactive body, so sourcing it only defines uninstall_manifest and friends.
-# shellcheck source=../uninstall.sh
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO_ROOT/uninstall.sh"
-set +e # install.sh runs "set -euo pipefail" at top level; restore this suite's intended -e-off mode
 
-# The confirmation prompt needs a TTY; the stand-in always answers "Proceed".
-multiselect() {
-  eval "$1=(\"Proceed with removal\")"
+singleselect() {
+  case "$1" in
+    harness_choice) harness_choice="$harness" ;;
+    scope_choice) scope_choice="$scope" ;;
+    *) exit 2 ;;
+  esac
 }
+
+multiselect() {
+  case "$1" in
+    lang_selected) lang_selected=("${languages[@]+"${languages[@]}"}") ;;
+    skills_selected) skills_selected=("${skills[@]+"${skills[@]}"}") ;;
+    confirm_selected) confirm_selected=("Proceed with removal") ;;
+    *) exit 2 ;;
+  esac
+}
+
+install_selection() (
+  install_main <<< "$project"
+)
+
+check_links() {
+  local file ref target count=0
+  for file in "$@"; do
+    while IFS= read -r ref; do
+      target="${file%/*}/${ref%#*}"
+      [[ -f "$target" ]] || { echo "Broken link in $file to $ref"; return 1; }
+      if [[ "$ref" == *#* ]]; then
+        grep '^#' "$target" | sed -E 's/^#+ //; s/ /-/g' | tr '[:upper:]' '[:lower:]' | grep -Fx "${ref#*#}" >/dev/null
+      fi
+      count=$((count+1))
+    done < <(grep -oE '\]\([^)]*\.md(#[^)]*)?\)' "$file" | sed 's/^](//; s/)$//')
+  done
+  (( count > 0 ))
+}
+
+project_installs_common_text_and_matching_pack_index() {
+  mkdir -p "$project/.opencode"
+  printf '%s\n' '{"instructions":[".opencode/rules/team.md"]}' > "$root/original"
+  cp "$root/original" "$project/.opencode/opencode.json"
+  install_selection
+  cmp "$root/original" "$project/.opencode/opencode.json"
+  [[ ! -e "$project/.opencode/AGENTS.md" ]]
+  local rule embedded
+  embedded="$(sed -e 's/^##/#/' -e 's|](\.agents/rules/common/|](./|g' "$guide")"
+  for rule in "$REPO_ROOT"/rules/common/*.md; do
+    [[ "$embedded" == *"$(cat "$rule")"* ]]
+  done
+  grep -qF '.agents/rules/python/coding-style.md' "$guide"
+  ! grep -qF '## Type Hints' "$guide" || exit 1
+  [[ ! -e "$base/rules/rust" ]]
+  diff -r "$REPO_ROOT/skills" "$base/skills"
+  check_links "$guide" "$base"/skills/*/*.md
+  uninstall_main
+  cmp "$root/original" "$project/.opencode/opencode.json"
+}
+
+codex_all_packs_fit_and_resolve_from_a_different_working_directory() {
+  harness=Codex
+  languages=(go javascript markdown php python rust typescript)
+  install_selection
+  (( $(wc -c < "$guide") <= 32768 ))
+  local file globs
+  for file in "$REPO_ROOT"/rules/*/*.md; do
+    [[ "$file" == */common/* ]] && continue
+    globs="$(sed -n 's/^globs: //p' "$file")"
+    grep -F "](.agents/${file#"$REPO_ROOT/"})" "$guide" | grep -F "\`$globs\`" >/dev/null
+  done
+  cd "$root"
+  check_links "$guide" "$base/skills/work-tdd/SKILL.md"
+  cmp "$base/skills/work-tdd/../../rules/common/testing.md" "$REPO_ROOT/rules/common/testing.md"
+}
+
+reinstall_replaces_only_the_managed_section_and_prunes_deselections() {
+  printf 'Keep this text without a final newline' > "$guide"
+  install_selection
+  printf 'User footer\n' >> "$guide"
+  printf 'User file\n' > "$base/skills/design-review/notes.md"
+  harness=Codex
+  skills=(design-handoff)
+  languages=()
+  install_selection
+  [[ $(grep -cF 'Before acting or proposing a solution' "$guide") == 1 ]]
+  [[ ! -e "$base/rules/python" && ! -e "$base/skills/design-review/SKILL.md" ]]
+  [[ -e "$base/skills/design-handoff/per-system-persistence.md" ]]
+  ! grep -qF 'rules/python' "$guide" || exit 1
+  uninstall_main
+  printf 'Keep this text without a final newline\nUser footer\n' > "$root/expected"
+  cmp "$root/expected" "$guide"
+  [[ ! -e "$base/skills/design-handoff" && -f "$base/skills/design-review/notes.md" ]]
+}
+
+user_guides_share_files_until_last_removal() {
+  scope=user
+  harness=Codex
+  local codex="$CODEX_HOME/AGENTS.md" opencode="$XDG_CONFIG_HOME/opencode/AGENTS.md"
+  mkdir -p "$CODEX_HOME"
+  printf 'Individual notes\n\n' > "$root/original"
+  cp "$root/original" "$codex"
+  install_selection
+  grep -qF '.agents/rules/python/testing.md' "$codex"
+  [[ ! -e "$opencode" ]]
+  harness=OpenCode
+  languages=(rust)
+  install_selection
+  for file in "$codex" "$opencode"; do
+    grep -qF '.agents/rules/rust/testing.md' "$file"
+    check_links "$file"
+  done
+  check_links "$HOME"/.agents/skills/*/*.md
+  multiselect() { confirm_selected=(); if [[ "$kind" == codex ]]; then confirm_selected=("Proceed with removal"); fi; }
+  uninstall_main
+  cmp "$codex" "$root/original"
+  [[ -e "$opencode" && -f "$HOME/.agents/skills/work-tdd/SKILL.md" ]]
+  multiselect() { confirm_selected=("Proceed with removal"); }
+  uninstall_main
+  [[ ! -e "$opencode" && ! -e "$HOME/.agents/skills/work-tdd/SKILL.md" ]]
+}
+
+both_default_user_guides_preserve_configurations() {
+  scope=user
+  harness="Codex and OpenCode"
+  unset CODEX_HOME XDG_CONFIG_HOME
+  local codex="$HOME/.codex" opencode="$HOME/.config/opencode"
+  mkdir -p "$codex" "$opencode"
+  echo '# Local settings' > "$root/toml"
+  echo '{ /* personal */ }' > "$root/jsonc"
+  cp "$root/toml" "$codex/config.toml"
+  cp "$root/jsonc" "$opencode/opencode.jsonc"
+  install_selection
+  cmp "$root/toml" "$codex/config.toml"
+  cmp "$root/jsonc" "$opencode/opencode.jsonc"
+  check_links "$codex/AGENTS.md"
+  check_links "$opencode/AGENTS.md"
+  uninstall_main
+  cmp "$root/toml" "$codex/config.toml"
+  cmp "$root/jsonc" "$opencode/opencode.jsonc"
+  [[ ! -e "$opencode/opencode.json" && ! -e "$codex/AGENTS.md" && ! -e "$opencode/AGENTS.md" ]]
+}
+
+edits_inside_a_managed_section_are_preserved() {
+  install_selection
+  sed 's/^## Ambiguity$/## Local Changes/' "$guide" > "$root/edited"
+  cp "$root/edited" "$guide"
+  if install_selection; then exit 1; fi
+  if uninstall_main; then exit 1; fi
+  cmp "$root/edited" "$guide"
+  [[ -e "$base/rules/common/ambiguity.md" ]]
+}
+
+separate_projects_remain_uninstallable() {
+  install_selection
+  project="$root/second"
+  mkdir "$project"
+  install_selection
+  [[ -f "$guide" && -f "$project/AGENTS.md" ]]
+  uninstall_main
+  [[ ! -e "$guide" && ! -e "$project/AGENTS.md" && ! -e "$base/rules" && ! -e "$project/.agents/rules" ]]
+}
+
+broken_skill_link_prevents_installation() {
+  SKILLS_SOURCE="$root/source"
+  mkdir -p "$SKILLS_SOURCE/example"
+  printf 'See [testing](../../rules/missing.md#heading).\n' > "$SKILLS_SOURCE/example/SKILL.md"
+  skills=(example)
+  if install_selection; then exit 1; fi
+  [[ ! -e "$guide" && ! -e "$base" ]]
+}
+
+unusable_second_guide_leaves_no_partial_install() {
+  scope=user
+  harness="Codex and OpenCode"
+  mkdir -p "$XDG_CONFIG_HOME"
+  touch "$XDG_CONFIG_HOME/opencode"
+  if install_selection; then exit 1; fi
+  [[ ! -e "$CODEX_HOME/AGENTS.md" && ! -e "$HOME/.agents" ]]
+}
+
+existing_opencode_manifest_cannot_delete_a_shared_guide() {
+  scope=user
+  local native="$XDG_CONFIG_HOME/opencode"
+  mkdir -p "$native"
+  echo 'Already installed' > "$native/AGENTS.md"
+  printf '%s\nAGENTS.md\n' "$native" > "$SCRIPT_DIR/.elelem-manifest-opencode"
+  XDG_CONFIG_HOME="$XDG_CONFIG_HOME/"
+  if install_selection; then exit 1; fi
+  [[ "$(cat "$native/AGENTS.md")" == 'Already installed' && ! -e "$HOME/.agents" ]]
+}
+
+unowned_skill_blocks_install_before_any_writes() {
+  mkdir -p "$base/skills/work-tdd"
+  echo mine > "$base/skills/work-tdd/SKILL.md"
+  if install_selection; then exit 1; fi
+  [[ "$(cat "$base/skills/work-tdd/SKILL.md")" == mine && ! -e "$guide" && ! -e "$base/rules" ]]
+}
+
+linked_content_directory_cannot_redirect_the_install() {
+  mkdir "$root/outside" "$base"
+  ln -s "$root/outside" "$base/rules"
+  if install_selection; then exit 1; fi
+  [[ ! -e "$root/outside/common" && ! -e "$guide" ]]
+}
+
+oversized_project_guide_leaves_the_project_intact() {
+  printf '%032768d' 1 > "$guide"
+  if install_selection; then exit 1; fi
+  [[ ! -e "$base" && $(wc -c < "$guide" | tr -d ' ') == 32768 ]]
+}
+
+damaged_markers_protect_user_text() {
+  printf 'Notes\n<!-- elelem:start -->\nDo not remove\n' > "$guide"
+  if install_selection; then exit 1; fi
+  grep -q 'Do not remove' "$guide"
+  [[ ! -e "$base" ]]
+}
+
+modified_files_are_protected_on_reinstall_and_removal() {
+  install_selection
+  echo edited > "$base/rules/common/testing.md"
+  if install_selection; then exit 1; fi
+  if uninstall_main; then exit 1; fi
+  [[ "$(cat "$base/rules/common/testing.md")" == edited && -f "$guide" ]]
+}
+
+removed_source_files_are_pruned_from_a_selected_skill() {
+  SKILLS_SOURCE="$root/source"
+  skills=(example)
+  mkdir -p "$SKILLS_SOURCE/example"
+  echo test > "$SKILLS_SOURCE/example/SKILL.md"
+  echo obsolete > "$SKILLS_SOURCE/example/old.txt"
+  install_selection
+  cmp "$SKILLS_SOURCE/example/old.txt" "$base/skills/example/old.txt"
+  mv "$SKILLS_SOURCE/example/old.txt" "$SKILLS_SOURCE/example/new.txt"
+  install_selection
+  [[ ! -e "$base/skills/example/old.txt" ]]
+  cmp "$SKILLS_SOURCE/example/new.txt" "$base/skills/example/new.txt"
+}
+
+guide_links_resolve_through_aliased_directories() {
+  scope=user
+  harness="Codex and OpenCode"
+  mkdir -p "$root/real/config/nested" "$root/custom"
+  ln -s "$root/real/config/nested" "$CODEX_HOME"
+  CODEX_HOME="$CODEX_HOME/"
+  XDG_CONFIG_HOME="$XDG_CONFIG_HOME/"
+  install_selection
+  check_links "$CODEX_HOME/AGENTS.md"
+  check_links "$XDG_CONFIG_HOME/opencode/AGENTS.md"
+}
+
+two_guide_names_cannot_own_the_same_file() {
+  scope=user
+  harness="Codex and OpenCode"
+  mkdir -p "$XDG_CONFIG_HOME/opencode"
+  ln -s "$XDG_CONFIG_HOME/opencode" "$CODEX_HOME"
+  if install_selection; then exit 1; fi
+  [[ ! -e "$HOME/.agents" && ! -e "$CODEX_HOME/AGENTS.md" ]]
+}
+
+changed_profile_cannot_silently_update_the_old_location() {
+  scope=user
+  harness=Codex
+  local first="$CODEX_HOME/AGENTS.md"
+  install_selection
+  CODEX_HOME="$root/second-profile"
+  languages=(rust)
+  if install_selection; then exit 1; fi
+  grep -qF 'rules/python' "$first"
+  [[ ! -e "$CODEX_HOME/AGENTS.md" && ! -e "$HOME/.agents/rules/rust" ]]
+  uninstall_main
+  [[ ! -e "$first" ]]
+}
+
+read_only_second_guide_preserves_both_targets_and_allows_retry() {
+  scope=user
+  harness="Codex and OpenCode"
+  mkdir -p "$XDG_CONFIG_HOME/opencode"
+  local second="$XDG_CONFIG_HOME/opencode/AGENTS.md"
+  echo 'Personal notes' > "$second"
+  chmod 444 "$second"
+  if install_selection; then exit 1; fi
+  printf 'Personal notes\n' | cmp - "$second"
+  [[ ! -e "$HOME/.agents" && ! -e "$CODEX_HOME/AGENTS.md" ]]
+  chmod 644 "$second"
+  install_selection
+  grep -qF 'Personal notes' "$second"
+  check_links "$second"
+}
+
+failed_second_guide_write_restores_the_installed_selection() {
+  scope=user
+  harness="Codex and OpenCode"
+  install_selection
+  cp "$CODEX_HOME/AGENTS.md" "$root/original"
+  cp "$XDG_CONFIG_HOME/opencode/AGENTS.md" "$root/second"
+  languages=(rust)
+  skills=(work-tdd)
+  local failed_write=0
+  mv() {
+    if [[ "${!#}" == */opencode/AGENTS.md && "$failed_write" == 0 ]]; then
+      failed_write=1
+      printf 'partial write' > "${!#}"
+      return 1
+    fi
+    command mv "$@"
+  }
+  if install_selection; then exit 1; fi
+  unset -f mv
+  cmp "$root/original" "$CODEX_HOME/AGENTS.md"
+  cmp "$root/second" "$XDG_CONFIG_HOME/opencode/AGENTS.md"
+  [[ ! -e "$HOME/.agents/rules/rust/testing.md" && -f "$HOME/.agents/rules/python/testing.md" ]]
+  [[ -f "$HOME/.agents/skills/design-dialogue/SKILL.md" ]]
+  install_selection
+  [[ -f "$HOME/.agents/rules/rust/testing.md" && ! -e "$HOME/.agents/rules/python/testing.md" ]]
+}
+
+home_can_be_a_project_without_installing_a_user_guide() {
+  HOME="$(cd "$HOME" && pwd -P)"
+  project="$HOME"
+  harness=Codex
+  install_selection
+  [[ -f "$HOME/AGENTS.md" && ! -f "$CODEX_HOME/AGENTS.md" ]]
+  check_links "$HOME/AGENTS.md"
+}
+
+run_case() (
+  set -e
+  root="$(mktemp -d)"
+  trap 'rm -rf "$root"' EXIT
+  export HOME="$root/home" CODEX_HOME="$root/custom/codex" XDG_CONFIG_HOME="$root/custom/xdg"
+  SCRIPT_DIR="$root/installer"
+  project="$root/project with spaces"
+  mkdir -p "$SCRIPT_DIR" "$project" "$HOME"
+  guide="$project/AGENTS.md"
+  base="$project/.agents"
+  scope=project
+  harness=OpenCode
+  languages=(python)
+  skill_basenames skills
+  "$1"
+)
 
 passed=0
 failed=0
-
-_pass() {
-  echo "[PASS] $1"
-  (( passed++ )) || true
-}
-
-_fail() {
-  echo "[FAIL] $1: $2"
-  (( failed++ )) || true
-}
-
-# Installs every common rule, every language pack and every skill for OpenCode
-# into $1 (which should end in /.opencode for project-style paths).
-_install_everything() {
-  local base="$1"
-  local entries_var="$2"
-  local common_all=() lang_all=() skills_all=() dir
-
-  common_rule_basenames common_all
-  for dir in "$RULES_SOURCE"/*/; do
-    [[ "$(basename "$dir")" == "common" ]] && continue
-    compgen -G "$dir*.md" > /dev/null && lang_all+=("$(basename "$dir")")
-  done
-  skill_basenames skills_all
-
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" "$entries_var" common_all lang_all skills_all
-}
-
-test_every_claude_tool_name_is_rewritten_in_the_full_install() {
-  local name="every_claude_tool_name_is_rewritten_in_the_full_install"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-
-  local m_entries=()
-  _install_everything "$base" m_entries > /dev/null
-
-  local hits
-  hits="$(grep -rnE 'AskUserQuestion|EnterPlanMode|ExitPlanMode|ToolSearch|`Agent`|^Agent[ :]' "$base/rules" "$base/skills" --include='*.md' 2>/dev/null)"
-  if [[ -n "$hits" ]]; then
-    _fail "$name" "installed markdown still names Claude Code tools: $(echo "$hits" | head -3 | cut -c1-200)"
-    return
+for test in project_installs_common_text_and_matching_pack_index \
+  codex_all_packs_fit_and_resolve_from_a_different_working_directory \
+  reinstall_replaces_only_the_managed_section_and_prunes_deselections \
+  user_guides_share_files_until_last_removal separate_projects_remain_uninstallable \
+  both_default_user_guides_preserve_configurations edits_inside_a_managed_section_are_preserved \
+  broken_skill_link_prevents_installation unusable_second_guide_leaves_no_partial_install \
+  existing_opencode_manifest_cannot_delete_a_shared_guide \
+  unowned_skill_blocks_install_before_any_writes linked_content_directory_cannot_redirect_the_install \
+  oversized_project_guide_leaves_the_project_intact damaged_markers_protect_user_text \
+  removed_source_files_are_pruned_from_a_selected_skill guide_links_resolve_through_aliased_directories \
+  two_guide_names_cannot_own_the_same_file changed_profile_cannot_silently_update_the_old_location \
+  read_only_second_guide_preserves_both_targets_and_allows_retry home_can_be_a_project_without_installing_a_user_guide \
+  failed_second_guide_write_restores_the_installed_selection \
+  modified_files_are_protected_on_reinstall_and_removal; do
+  set +e
+  output="$(run_case "$test" 2>&1)"
+  result=$?
+  set -e
+  if (( result == 0 )); then
+    echo "[PASS] $test"
+    passed=$((passed+1))
+  else
+    echo "[FAIL] $test"
+    echo "$output"
+    failed=$((failed+1))
   fi
-
-  if ! opencode_report_residue "$base" m_entries 2> /dev/null; then
-    _fail "$name" "opencode_report_residue flagged residue the grep above did not"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_substitutions_produce_the_opencode_forms() {
-  local name="substitutions_produce_the_opencode_forms"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-
-  local m_entries=()
-  _install_everything "$base" m_entries > /dev/null
-
-  grep -qF '`subagent`' "$base/skills/work-tdd/SKILL.md" \
-    || { _fail "$name" "work-tdd should name the subagent tool"; return; }
-  local skill agent
-  for skill in design-review work-review-request work-tdd; do
-    agent=general
-    [[ "$skill" == design-review ]] && agent=explore
-    if ! sed -n '/^subagent:$/,/^```$/p' "$base/skills/$skill/SKILL.md" | grep -xF "  agent: \"$agent\"" > /dev/null; then
-      _fail "$name" "$skill should dispatch subagent with agent \"$agent\""
-      return
-    fi
-  done
-  grep -qF 'opencode models' "$base/skills/work-review-request/SKILL.md" \
-    || { _fail "$name" "work-review-request should enumerate models via opencode models"; return; }
-  grep -qF '`question`' "$base/skills/design-dialogue/SKILL.md" \
-    || { _fail "$name" "design-dialogue should ask through \`question\`"; return; }
-  grep -qF 'Plan agent (Tab) before designing' "$base/skills/design-dialogue/SKILL.md" \
-    || { _fail "$name" "design-dialogue should enter the Plan agent before designing"; return; }
-  grep -q 'After approval,.*Build agent (Tab).*wait for the switch' "$base/skills/design-dialogue/SKILL.md" \
-    || { _fail "$name" "design-dialogue should wait for the switch to Build after approval"; return; }
-
-  _pass "$name"
-}
-
-test_non_markdown_skill_files_are_copied_unchanged() {
-  local name="non_markdown_skill_files_are_copied_unchanged"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-
-  local SKILLS_SOURCE="$root/source"
-  mkdir -p "$SKILLS_SOURCE/example"
-  printf '%s\n' '# Example' > "$SKILLS_SOURCE/example/SKILL.md"
-  printf '%s\n' '`AskUserQuestion`' > "$SKILLS_SOURCE/example/sample.txt"
-
-  local m_entries=() no_common=() no_lang=() skills=("example")
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" m_entries no_common no_lang skills > /dev/null
-
-  if ! cmp -s "$SKILLS_SOURCE/example/sample.txt" "$base/skills/example/sample.txt"; then
-    _fail "$name" "the non-markdown file was missing or changed"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_claude_install_leaves_tool_names_alone() {
-  local name="claude_install_leaves_tool_names_alone"
-  local base
-  base="$(mktemp -d)"
-  trap "rm -rf '$base'" RETURN
-
-  local m_entries=() no_common=() no_lang=() skills=(design-dialogue design-review work-review-request work-tdd)
-  run_claude_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-claude" m_entries no_common no_lang skills > /dev/null
-
-  local skill
-  for skill in "${skills[@]}"; do
-    if ! cmp -s "$SKILLS_SOURCE/$skill/SKILL.md" "$base/skills/$skill/SKILL.md"; then
-      _fail "$name" "the Claude Code install must copy $skill verbatim"
-      return
-    fi
-  done
-
-  _pass "$name"
-}
-
-test_opencode_install_writes_instructions_and_manifest() {
-  local name="opencode_install_writes_instructions_and_manifest"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-
-  local m_entries=() common=("coding-style") lang=("python") skills=("work-tdd")
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" m_entries common lang skills > /dev/null
-
-  local globs
-  globs="$(jq -r '.instructions | join(",")' "$base/opencode.json")"
-  if [[ "$globs" != ".opencode/rules/common/*.md,.opencode/rules/python/*.md" ]]; then
-    _fail "$name" "unexpected instructions: $globs"
-    return
-  fi
-
-  if ! grep -qF "AGENTS.md" "$base/.elelem-manifest-opencode"; then
-    _fail "$name" "AGENTS.md should be recorded in the manifest"
-    return
-  fi
-
-  if grep -qF "opencode.json" "$base/.elelem-manifest-opencode"; then
-    _fail "$name" "opencode.json holds user settings and must not be in the manifest"
-    return
-  fi
-
-  if ! grep -qF "[rules/python/coding-style.md](rules/python/coding-style.md)" "$base/AGENTS.md"; then
-    _fail "$name" "AGENTS.md index is missing the python rule"
-    return
-  fi
-
-  if [[ ! -f "$base/skills/work-tdd/SKILL.md" || -e "$base/skills/debug-investigation" ]]; then
-    _fail "$name" "only the selected skill should be installed"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_opencode_instruction_prefix_per_scope() {
-  local name="opencode_instruction_prefix_per_scope"
-
-  local project user other
-  project="$(opencode_instruction_prefix "/work/app/.opencode")"
-  user="$(opencode_instruction_prefix "$HOME/.config/opencode")"
-  other="$(opencode_instruction_prefix "/srv/oc")"
-
-  if [[ "$project" != ".opencode/" ]]; then
-    _fail "$name" "project scope should be project-relative, got: $project"
-    return
-  fi
-  if [[ "$user" != "~/.config/opencode/" ]]; then
-    _fail "$name" "user scope should use ~/, got: $user"
-    return
-  fi
-  if [[ "$other" != "/srv/oc/" ]]; then
-    _fail "$name" "a base outside HOME should stay absolute, got: $other"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_write_opencode_instructions_preserves_user_settings_and_entries() {
-  local name="write_opencode_instructions_preserves_user_settings_and_entries"
-  local dir
-  dir="$(mktemp -d)"
-  trap "rm -rf '$dir'" RETURN
-
-  cat > "$dir/opencode.json" <<'EOF'
-{
-  "$schema": "https://opencode.ai/config.json",
-  "instructions": [
-    "CONTRIBUTING.md",
-    ".opencode/rules/common/*.md",
-    ".opencode/rules/go/*.md"
-  ],
-  "permission": { "edit": "ask" }
-}
-EOF
-
-  write_opencode_instructions "$dir/opencode.json" ".opencode/" ".opencode/rules/common/*.md" ".opencode/rules/python/*.md"
-
-  if [[ "$(jq -r '.permission.edit' "$dir/opencode.json")" != "ask" ]]; then
-    _fail "$name" "the pre-existing permission key was discarded"
-    return
-  fi
-
-  local globs
-  globs="$(jq -r '.instructions | join(",")' "$dir/opencode.json")"
-  if [[ "$globs" != "CONTRIBUTING.md,.opencode/rules/common/*.md,.opencode/rules/python/*.md" ]]; then
-    _fail "$name" "expected the user entry kept and elelem entries replaced, got: $globs"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_write_opencode_instructions_preserves_a_symlinked_target() {
-  local name="write_opencode_instructions_preserves_a_symlinked_target"
-  local dir
-  dir="$(mktemp -d)"
-  trap "rm -rf '$dir'" RETURN
-
-  printf '{"permission": {"edit": "ask"}}\n' > "$dir/real.json"
-  ln -s "$dir/real.json" "$dir/opencode.json"
-
-  write_opencode_instructions "$dir/opencode.json" ".opencode/" ".opencode/rules/common/*.md"
-
-  if [[ ! -L "$dir/opencode.json" ]]; then
-    _fail "$name" "the symlink was replaced by a regular file"
-    return
-  fi
-  if [[ "$(jq -r '.permission.edit' "$dir/real.json")" != "ask" ]]; then
-    _fail "$name" "writing through the symlink discarded keys in the target"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_write_opencode_instructions_leaves_a_malformed_target_unchanged() {
-  local name="write_opencode_instructions_leaves_a_malformed_target_unchanged"
-  local dir
-  dir="$(mktemp -d)"
-  trap "rm -rf '$dir'" RETURN
-
-  printf '{ not valid json' > "$dir/opencode.json"
-
-  if write_opencode_instructions "$dir/opencode.json" ".opencode/" ".opencode/rules/common/*.md" 2> /dev/null; then
-    _fail "$name" "expected a non-zero return when the existing file is not valid JSON"
-    return
-  fi
-  if [[ "$(cat "$dir/opencode.json")" != '{ not valid json' ]]; then
-    _fail "$name" "the malformed target was modified"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_existing_agents_md_is_not_overwritten() {
-  local name="existing_agents_md_is_not_overwritten"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-  mkdir -p "$base"
-  printf 'my own instructions\n' > "$base/AGENTS.md"
-
-  local m_entries=() common=("coding-style") no_lang=() no_skills=()
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" m_entries common no_lang no_skills > /dev/null 2>&1
-
-  if [[ "$(cat "$base/AGENTS.md")" != "my own instructions" ]]; then
-    _fail "$name" "a user-authored AGENTS.md was overwritten"
-    return
-  fi
-  if grep -qF "AGENTS.md" "$base/.elelem-manifest-opencode"; then
-    _fail "$name" "an AGENTS.md elelem did not write must not be in the manifest"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_reinstall_refreshes_an_agents_md_elelem_wrote() {
-  local name="reinstall_refreshes_an_agents_md_elelem_wrote"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-
-  local no_lang=() no_skills=()
-  local first_entries=() first_common=("coding-style" "testing")
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" first_entries first_common no_lang no_skills > /dev/null
-  local second_entries=() second_common=("coding-style")
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" second_entries second_common no_lang no_skills > /dev/null
-
-  if grep -qF "testing.md" "$base/AGENTS.md"; then
-    _fail "$name" "AGENTS.md still lists the rule dropped on reinstall"
-    return
-  fi
-  if [[ -f "$base/rules/common/testing.md" ]]; then
-    _fail "$name" "the dropped rule should have been pruned"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_remove_opencode_instructions_keeps_user_content() {
-  local name="remove_opencode_instructions_keeps_user_content"
-  local dir
-  dir="$(mktemp -d)"
-  trap "rm -rf '$dir'" RETURN
-
-  printf '{"instructions": ["CONTRIBUTING.md", ".opencode/rules/common/*.md"], "permission": {"edit": "ask"}}\n' > "$dir/opencode.json"
-
-  remove_opencode_instructions "$dir/opencode.json" ".opencode/"
-
-  if [[ ! -f "$dir/opencode.json" ]]; then
-    _fail "$name" "a config holding user settings must not be deleted"
-    return
-  fi
-  if [[ "$(jq -c '.instructions' "$dir/opencode.json")" != '["CONTRIBUTING.md"]' ]]; then
-    _fail "$name" "expected only elelem's entry removed, got: $(jq -c '.instructions' "$dir/opencode.json")"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_remove_opencode_instructions_deletes_a_config_elelem_created() {
-  local name="remove_opencode_instructions_deletes_a_config_elelem_created"
-  local dir
-  dir="$(mktemp -d)"
-  trap "rm -rf '$dir'" RETURN
-
-  write_opencode_instructions "$dir/opencode.json" ".opencode/" ".opencode/rules/common/*.md"
-  remove_opencode_instructions "$dir/opencode.json" ".opencode/"
-
-  if [[ -e "$dir/opencode.json" ]]; then
-    _fail "$name" "a config holding nothing but elelem's entries should be removed"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_uninstall_removes_installed_files_and_only_elelem_config() {
-  local name="uninstall_removes_installed_files_and_only_elelem_config"
-  local root base
-  root="$(mktemp -d)"
-  trap "rm -rf '$root'" RETURN
-  base="$root/.opencode"
-  mkdir -p "$base"
-  printf '{"permission": {"edit": "ask"}}\n' > "$base/opencode.json"
-  printf 'user note\n' > "$base/skills-notes.md"
-
-  local m_entries=() common=("coding-style") no_lang=() skills=("work-tdd")
-  run_opencode_install "$base" "$base/rules" "$base/skills" "$base/.elelem-manifest-opencode" m_entries common no_lang skills > /dev/null
-  printf 'user rule\n' > "$base/rules/common/user-rule.md"
-
-  uninstall_manifest "$base/.elelem-manifest-opencode" > /dev/null
-
-  if [[ -e "$base/skills" || -e "$base/rules/common/coding-style.md" || -e "$base/AGENTS.md" ]]; then
-    _fail "$name" "installed files were not removed"
-    return
-  fi
-  if [[ ! -f "$base/rules/common/user-rule.md" || ! -f "$base/skills-notes.md" ]]; then
-    _fail "$name" "user-created files must survive uninstall"
-    return
-  fi
-  if [[ "$(jq -c . "$base/opencode.json")" != '{"permission":{"edit":"ask"},"instructions":[]}' ]]; then
-    _fail "$name" "opencode.json should keep user keys and lose only elelem instructions, got: $(jq -c . "$base/opencode.json")"
-    return
-  fi
-  if [[ -e "$base/.elelem-manifest-opencode" ]]; then
-    _fail "$name" "the manifest should be removed"
-    return
-  fi
-
-  _pass "$name"
-}
-
-test_every_claude_tool_name_is_rewritten_in_the_full_install
-test_substitutions_produce_the_opencode_forms
-test_non_markdown_skill_files_are_copied_unchanged
-test_claude_install_leaves_tool_names_alone
-test_opencode_install_writes_instructions_and_manifest
-test_opencode_instruction_prefix_per_scope
-test_write_opencode_instructions_preserves_user_settings_and_entries
-test_write_opencode_instructions_preserves_a_symlinked_target
-test_write_opencode_instructions_leaves_a_malformed_target_unchanged
-test_existing_agents_md_is_not_overwritten
-test_reinstall_refreshes_an_agents_md_elelem_wrote
-test_remove_opencode_instructions_keeps_user_content
-test_remove_opencode_instructions_deletes_a_config_elelem_created
-test_uninstall_removes_installed_files_and_only_elelem_config
-
-total=$(( passed + failed ))
-echo
-echo "${passed}/${total} tests passed"
-(( failed == 0 )) || exit 1
+done
+echo "$passed/$((passed+failed)) tests passed"
+(( failed == 0 ))

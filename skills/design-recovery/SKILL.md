@@ -29,6 +29,6 @@ Give the ticket or document reference, the approved outcome and its sources. Sta
 
 If unfinished work outside the requested scope blocks this ticket, ask whether to recover the prerequisite first, wait for it or revise the scope. For several tickets, complete one at a time in the agreed order, with prerequisites first. Ask which to take first if the order is open.
 
-Ask for explicit confirmation with `AskUserQuestion` before implementation. If the user asks for more context, investigate, show what you found and ask again, even if the scope is unchanged. Present any revised scope for confirmation.
+Ask for explicit confirmation from the user before implementation. If the user asks for more context, investigate, show what you found and ask again, even if the scope is unchanged. Present any revised scope for confirmation.
 
 After confirmation, offer to record any missing decision the user supplied in the ticket or design document. Make that edit only if the user approves it; follow the [ticketing rules](../../rules/common/ticketing.md) for tracker updates. Proceed with the confirmed work once its blockers are resolved.

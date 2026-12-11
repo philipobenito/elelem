@@ -7,13 +7,13 @@ description: Turns a proposal into a reviewed design the user approves. Use for 
 
 Use the [workflow rules](../../rules/common/workflow.md) to route bugs, work from an existing ticket or specification, and changes below the design threshold.
 
-Keep the design in conversation. Enter plan mode with `EnterPlanMode`; if the tools are deferred, load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first. If plan mode is unavailable, tell the user and continue read-only.
+Keep the design in conversation. Use plan mode if available. When the user controls the switch, suggest `/plan` in Codex. In OpenCode, choose Plan from `/agents` or cycle agents with `Shift+Tab` by default. Continue read-only if the mode is unavailable.
 
 ## Understand the Change
 
 Read the affected code, documentation and relevant history. For new code, look at nearby implementations and project conventions. If the brief contains changes the user could approve independently, agree how to split them. Report unrelated findings separately.
 
-Say in one sentence how much detail you plan to cover so the user can correct you. Capture a settled proposal briefly, normally with at most one clarifying question. When the area is unfamiliar to the user, point to the files and explain the conventions behind the decision. Ask one question at a time about anything you still need to recommend an approach. Use `AskUserQuestion` for choices.
+Say in one sentence how much detail you plan to cover so the user can correct you. Capture a settled proposal briefly, normally with at most one clarifying question. When the area is unfamiliar to the user, point to the files and explain the conventions behind the decision. Ask one question at a time about anything you still need to recommend an approach. Use the interactive question tool for choices when available, otherwise ask in conversation.
 
 ## Test the Recommendation
 
@@ -31,6 +31,6 @@ Group related decisions and ask for approval on each group before moving on. A s
 
 Consolidate the design into one summary that an implementer can use without the conversation. State the goal, scope and acceptance criteria: how will the user tell the change meets the goal? Name the constraint or trade-off that determined the approach. Describe the architecture, components, interfaces, data flow, error handling and tests that matter to the change.
 
-Invoke [design review](../design-review/SKILL.md) on the summary and follow its return contract. When you show the user a revised summary, point out each review fix that could change what gets built. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they only say “looks fine”, confirm that they approve the design before proceeding. If they change its meaning, submit the revision for review before asking again.
+Invoke `design-review` on the summary and follow its return contract. When you show the user a revised summary, point out each review fix that could change what gets built. When the review returns **Approved**, present the reviewed summary and ask the user to approve it explicitly. If they only say “looks fine”, confirm that they approve the design before proceeding. If they change its meaning, submit the revision for review before asking again.
 
-After approval, if plan mode is active, use `ExitPlanMode` with the approved summary. Ask whether to create tickets first or start implementation. For tickets, invoke [design handoff](../design-handoff/SKILL.md); for implementation, proceed with the approved design.
+After approval, leave plan mode with the approved summary. If the user controls the mode, wait for them to enable changes before writing. Ask whether to create tickets first or start implementation. For tickets, invoke `design-handoff`; for implementation, proceed with the approved design.

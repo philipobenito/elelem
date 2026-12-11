@@ -2,7 +2,7 @@
 
 ## Mandatory Reviews
 
-You **MUST** request an [independent review](../../skills/work-review-request/SKILL.md) before hand-off, merge to main, opening a pull request, or declaring a major feature complete. Size, apparent simplicity and passing tests do not exempt a change. Ask the reviewer what the implementation missed and what evidence challenges a decision that matters to the agreed goal.
+You **MUST** request an independent review before hand-off, merge to main, opening a pull request, or declaring a major feature complete. Use `work-review-request` when installed. Size, apparent simplicity and passing tests do not exempt a change. Ask the reviewer what the implementation missed and what evidence challenges a decision that matters to the agreed goal.
 
 ## Using Review Evidence
 

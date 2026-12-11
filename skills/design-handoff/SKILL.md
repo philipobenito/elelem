@@ -25,7 +25,7 @@ Start with one parent and a flat list of tickets. Offer a group when the design 
 
 Order tickets by their dependencies across the whole set. Resolve cycles with the user while the work is still a draft.
 
-Show the destination, exact titles and bodies (or the complete document), relationships and implementation order under the [ticketing rules](../../rules/common/ticketing.md). Use titles as placeholders for references that do not exist yet. Show any relationships that will use text links. Ask for explicit approval with `AskUserQuestion` before writing; if the destination or draft changes, present the revision for approval.
+Show the destination, exact titles and bodies (or the complete document), relationships and implementation order under the [ticketing rules](../../rules/common/ticketing.md). Use titles as placeholders for references that do not exist yet. Show any relationships that will use text links. Ask for explicit approval from the user before writing; if the destination or draft changes, present the revision for approval.
 
 ## Save and Verify
 
@@ -39,4 +39,4 @@ For a document, write the approved file and read it back. For tickets, create ea
 
 If the tracker rejects the requested nesting level, offer a parent reference in the child's body. Show the exact change and obtain approval before writing it.
 
-Report the verified file path or ticket links in implementation order, any text-link fallbacks and any incomplete work. End the handoff with the document path or the first implementation ticket in that order with a verified route to its design. The user can give that reference to [design recovery](../design-recovery/SKILL.md). If no such starting point could be verified, say so.
+Report the verified file path or ticket links in implementation order, any text-link fallbacks and any incomplete work. End the handoff with the document path or the first implementation ticket in that order with a verified route to its design. The user can give that reference to `design-recovery`. If no such starting point could be verified, say so.

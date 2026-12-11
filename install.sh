@@ -1,32 +1,4 @@
 #!/usr/bin/env bash
-#
-# Installs rules and skills from this repo for Claude Code or OpenCode.
-#
-# Claude Code
-#   Rules (./rules/) install to ~/.claude/rules/ (user scope) or
-#   <project>/.claude/rules/ (project scope). Common rules (rules/common/*.md)
-#   are always-on and have no frontmatter. Language packs (rules/<lang>/*.md)
-#   use YAML `globs:` frontmatter and are auto-loaded when Claude reads matching files.
-#   Skills install to ~/.claude/skills/ or <project>/.claude/skills/.
-#
-# OpenCode
-#   Rules install to ~/.config/opencode/rules/ (user scope) or
-#   <project>/.opencode/rules/ (project scope), and are listed in the
-#   `instructions` array of opencode.json (merged, never replaced wholesale).
-#   OpenCode has no path-based activation, so selected language packs load in
-#   every session. Skills install to <base>/skills/. Claude Code tool names in
-#   the copied markdown are rewritten to their OpenCode equivalents.
-#
-# Which skills install is a per-skill choice for both harnesses.
-#
-# A manifest file per harness (.elelem-manifest-claude, .elelem-manifest-opencode)
-# in this repo tracks which files were installed and where. On re-install to the
-# same target, files present in the old manifest but absent from the new one are
-# removed. Files not in the manifest (user-created) are left untouched.
-#
-# uninstall.sh and the test suite source this file for its functions; the
-# interactive install body at the bottom is guarded so sourcing runs nothing.
-#
 
 set -euo pipefail
 
@@ -279,7 +251,7 @@ singleselect() {
 
 # Prompts the user to select an install scope and resolves the base install
 # path: user scope (USER_BASE) or project scope (<project>/PROJECT_SUFFIX).
-# Usage: resolve_install_base RESULT_VAR USER_BASE PROJECT_SUFFIX
+# Usage: resolve_install_base RESULT_VAR USER_BASE PROJECT_SUFFIX SCOPE_VAR
 #   RESULT_VAR     - name of a global variable to populate with the resolved base path
 #   USER_BASE      - absolute user-scope base, e.g. $HOME/.claude
 #   PROJECT_SUFFIX - project-scope directory name, e.g. .claude
@@ -287,6 +259,7 @@ resolve_install_base() {
   local result_var="$1"
   local user_base="$2"
   local project_suffix="$3"
+  local scope_var="$4"
 
   [[ "$result_var" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { echo "resolve_install_base: invalid result variable name: $result_var" >&2; return 1; }
   [[ -n "$user_base" && -n "$project_suffix" ]] || { echo "resolve_install_base: user base and project suffix are required" >&2; return 1; }
@@ -296,16 +269,10 @@ resolve_install_base() {
   echo "Install scope:"
   singleselect scope_choice scope_items 1
 
-  local scope=""
-  if [[ "$scope_choice" == project* ]]; then
-    scope=p
-  elif [[ "$scope_choice" == user* ]]; then
-    scope=u
-  fi
-
   local resolved_base=""
-  case "$scope" in
-    p|P)
+  case "$scope_choice" in
+    project*)
+      printf -v "$scope_var" project
       local project_path
       read -rp "Project path [$(pwd)]: " project_path
       project_path="${project_path:-$(pwd)}"
@@ -313,9 +280,10 @@ resolve_install_base() {
         say_err "$project_path does not exist"
         return 1
       fi
-      resolved_base="$project_path/$project_suffix"
+      resolved_base="$(CDPATH= cd -P -- "$project_path" && pwd -P)/$project_suffix" || return 1
       ;;
-    u|U)
+    user*)
+      printf -v "$scope_var" user
       resolved_base="$user_base"
       echo "Installing to $user_base/"
       ;;
@@ -399,36 +367,21 @@ write_manifest() {
   { echo "$base"; printf '%s\n' "${entries[@]+"${entries[@]}"}" | sort; } > "$manifest_file"
 }
 
-# Returns 0 when manifest_file records the given entry for the given base.
-# Usage: manifest_lists_entry manifest_file base entry
-manifest_lists_entry() {
-  local manifest_file="$1"
-  local base="$2"
-  local entry="$3"
-
-  [[ -f "$manifest_file" ]] || return 1
-  [[ "$(head -n1 "$manifest_file")" == "$base" ]] || return 1
-  tail -n +2 "$manifest_file" | grep -qxF -- "$entry"
-}
-
 # Copies a list of source files into an output directory, preserving each
 # file's path relative to the source directory, and appends a manifest entry
 # for every installed file.
-# Usage: install_files_from_dir source_dir output_dir manifest_prefix manifest_ref files_ref [transform_fn]
+# Usage: install_files_from_dir source_dir output_dir manifest_prefix manifest_ref files_ref
 #   source_dir      - absolute path to the source directory
 #   output_dir      - absolute path to the destination directory
 #   manifest_prefix - relative prefix prepended to each manifest entry (no trailing slash)
 #   manifest_ref    - name of a caller array variable; new entries are appended
 #   files_ref       - name of an array variable of source paths relative to source_dir
-#   transform_fn    - optional name of a function called with each copied file's
-#                     destination path (used to rewrite content after the copy)
 install_files_from_dir() {
   local source_dir="$1"
   local output_dir="$2"
   local manifest_prefix="$3"
   local manifest_ref="$4"
   local files_ref="$5"
-  local transform_fn="${6:-}"
 
   [[ "$manifest_ref" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { echo "install_files_from_dir: invalid manifest_ref variable name: $manifest_ref" >&2; exit 1; }
   [[ "$files_ref"    =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { echo "install_files_from_dir: invalid files_ref variable name: $files_ref"       >&2; exit 1; }
@@ -442,9 +395,6 @@ install_files_from_dir() {
     dst="$output_dir/$rel"
     mkdir -p "$(dirname "$dst")"
     cp "$src" "$dst" || { say_err "install_files_from_dir: copy failed for: $src"; exit 1; }
-    if [[ -n "$transform_fn" ]]; then
-      "$transform_fn" "$dst" || { say_err "install_files_from_dir: $transform_fn failed for: $dst"; exit 1; }
-    fi
     entry="${manifest_prefix}/${rel}"
     eval "${manifest_ref}+=(\"\$entry\")"
   done
@@ -493,10 +443,8 @@ skill_basenames() {
 }
 
 # Copies the selected common rules, language packs and skills into the target
-# directories and appends a manifest entry for each file. Shared by both
-# harness installs; contains no prompting and does not touch the manifest file.
-# Usage: _install_content rules_target skills_target manifest_ref common_selected_ref lang_selected_ref skills_selected_ref [transform_fn]
-#   transform_fn - optional; see install_files_from_dir
+# directories and appends a manifest entry for each file.
+# Usage: _install_content rules_target skills_target manifest_ref common_selected_ref lang_selected_ref skills_selected_ref
 _install_content() {
   local rules_target="$1"
   local skills_target="$2"
@@ -504,7 +452,6 @@ _install_content() {
   local common_selected_ref="$4"
   local lang_selected_ref="$5"
   local skills_selected_ref="$6"
-  local transform_fn="${7:-}"
 
   [[ "$manifest_ref"        =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { say_err "_install_content: invalid manifest_ref variable name: $manifest_ref"               ; exit 1; }
   [[ "$common_selected_ref" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { say_err "_install_content: invalid common_selected_ref variable name: $common_selected_ref" ; exit 1; }
@@ -525,7 +472,7 @@ _install_content() {
       common_files+=("${_item}.md")
     done
     mkdir -p "$rules_target/common"
-    install_files_from_dir "$RULES_SOURCE/common" "$rules_target/common" "rules/common" "$manifest_ref" common_files "$transform_fn"
+    install_files_from_dir "$RULES_SOURCE/common" "$rules_target/common" "rules/common" "$manifest_ref" common_files
     say_ok "installed: ${_ic_common_selected[*]}"
   fi
 
@@ -539,7 +486,7 @@ _install_content() {
         lang_files+=("$(basename "$_f")")
       done
       mkdir -p "$rules_target/$pick"
-      install_files_from_dir "$RULES_SOURCE/$pick" "$rules_target/$pick" "rules/$pick" "$manifest_ref" lang_files "$transform_fn"
+      install_files_from_dir "$RULES_SOURCE/$pick" "$rules_target/$pick" "rules/$pick" "$manifest_ref" lang_files
       say_ok "installed: $pick"
     done
   fi
@@ -555,7 +502,7 @@ _install_content() {
         skills_files+=("${_sf#"$SKILLS_SOURCE"/}")
       done < <(find "$SKILLS_SOURCE/$_skill" -type f -print0)
     done
-    install_files_from_dir "$SKILLS_SOURCE" "$skills_target" "skills" "$manifest_ref" skills_files "$transform_fn"
+    install_files_from_dir "$SKILLS_SOURCE" "$skills_target" "skills" "$manifest_ref" skills_files
     say_ok "installed ${#_ic_skills_selected[@]} skill(s): ${_ic_skills_selected[*]}"
   fi
 }
@@ -590,276 +537,324 @@ run_claude_install() {
   write_manifest "$manifest_file" "$base" "$manifest_ref"
 }
 
-# ---------------------------------------------------------------------------
-# OpenCode
-# ---------------------------------------------------------------------------
+agents_state_dir() {
+  local key
+  key="$(printf '%s' "$1" | cksum)" || return 1
+  printf '%s/.elelem-manifests/%s\n' "$SCRIPT_DIR" "${key%% *}"
+}
 
-# Claude Code tool names in the copied markdown, and what they become on
-# OpenCode. The two arrays are parallel and applied in order, so a specific
-# phrase must come before any shorter pattern it contains. Matching is literal;
-# a "^" prefix anchors the pattern at the start of a line. Text containing a
-# tab or newline cannot be used.
-OPENCODE_SUBST_FROM=(
-  'Enter plan mode with `EnterPlanMode`; if the tools are deferred, load them with `ToolSearch` (`select:EnterPlanMode,ExitPlanMode`) first'
-  'use `ExitPlanMode` with the approved summary'
-  'reading the values the `Agent` tool'"'"'s `model` parameter accepts'
-  '^Agent:'
-  'subagent_type: "Plan"'
-  'subagent_type: "general-purpose"'
-  '`AskUserQuestion`'
-  '`Agent`'
-)
-OPENCODE_SUBST_TO=(
-  'Ask the user to switch to the Plan agent (Tab) before designing unless it is already active'
-  'ask the user to switch back to the Build agent (Tab) and wait for the switch'
-  'running `opencode models` with the `shell` tool, which lists every available model, one per line'
-  'subagent:'
-  'agent: "explore"'
-  'agent: "general"'
-  '`question`'
-  '`subagent`'
-)
-
-# Rewrites Claude Code tool names in one installed markdown file to their
-# OpenCode equivalents, per OPENCODE_SUBST_FROM / OPENCODE_SUBST_TO. Files that
-# are not markdown are left alone.
-# Usage: opencode_transform_file file
-opencode_transform_file() {
-  local file="$1"
-
-  [[ "$file" == *.md ]] || return 0
-
-  local pairs="" i
-  for (( i=0; i<${#OPENCODE_SUBST_FROM[@]}; i++ )); do
-    pairs+="${OPENCODE_SUBST_FROM[$i]}"$'\t'"${OPENCODE_SUBST_TO[$i]}"$'\n'
+validate_agents_file() {
+  local root="$1" entry="$2" path="$1/$2"
+  case "$entry" in
+    rules/*/*|skills/*/*) ;;
+    *) say_err "unexpected manifest entry $entry"; return 1 ;;
+  esac
+  case "/$entry/" in
+    */../*|*/./*|*//*|*$'\n'*) say_err "unsafe path $entry"; return 1 ;;
+  esac
+  while [[ "$path" != "$root" ]]; do
+    if [[ -L "$path" ]]; then
+      say_err "refusing to follow symbolic link $path"
+      return 1
+    fi
+    path="${path%/*}"
+    if [[ -e "$path" && ! -d "$path" ]]; then
+      say_err "$path is not a directory"
+      return 1
+    fi
   done
+}
 
-  ELELEM_SUBST="$pairs" perl -i -pe '
-    BEGIN {
-      for my $line (split /\n/, $ENV{ELELEM_SUBST}) {
-        my ($from, $to) = split /\t/, $line, 2;
-        my $anchored = ($from =~ s/^\^//);
-        my $re = $anchored ? "^\Q$from\E" : "\Q$from\E";
-        push @rules, [qr/$re/, $to];
+check_agents_files() {
+  local root="$1" state="$2" crc bytes entry actual
+  [[ "$root" == /*/.agents && "$root" != */../* && "$root" != *$'\n'* && ! -L "$root" ]] || {
+    say_err "unsafe install base $root"; return 1
+  }
+  [[ -f "$state/files" ]] || return 0
+  [[ "$(head -n 1 "$state/files")" == "$root" ]] || {
+    say_err "manifest does not match $root"; return 1
+  }
+  while read -r crc bytes entry; do
+    validate_agents_file "$root" "$entry" || return 1
+    [[ -e "$root/$entry" ]] || continue
+    if [[ ! -f "$root/$entry" ]] || ! actual="$(cksum < "$root/$entry")" || [[ "$actual" != "$crc $bytes" ]]; then
+      say_err "local changes in $root/$entry. Save them and move the file aside before retrying."
+      return 1
+    fi
+  done < <(tail -n +2 "$state/files")
+}
+
+physical_directory() {
+  local path="$1" suffix="" component
+  [[ "$path" == /* && "$path" != *$'\n'* ]] || { say_err "expected an absolute directory: $path"; return 1; }
+  while [[ ! -d "$path" ]]; do
+    if [[ -e "$path" || -L "$path" || "$path" == */.. ]]; then
+      say_err "invalid directory $path"
+      return 1
+    fi
+    component="${path##*/}"
+    if [[ -n "$component" && "$component" != . ]]; then suffix="/$component$suffix"; fi
+    path="${path%/*}"
+    path="${path:-/}"
+  done
+  path="$(CDPATH= cd -P -- "$path" && pwd -P)" || return 1
+  printf '%s%s\n' "${path%/}" "$suffix"
+}
+
+guide_path() {
+  local directory
+  case "$2" in
+    project) directory="${1%/*}" ;;
+    codex) directory="${CODEX_HOME:-$HOME/.codex}" ;;
+    opencode) directory="${XDG_CONFIG_HOME:-$HOME/.config}/opencode" ;;
+    *) return 1 ;;
+  esac
+  directory="$(physical_directory "$directory")" || return 1
+  printf '%s/AGENTS.md\n' "$directory"
+}
+
+relative_agents_path() {
+  local directory="$1" root="$2" prefix=""
+  while [[ "$root" != "$directory/"* ]]; do
+    directory="${directory%/*}"
+    prefix="../$prefix"
+  done
+  printf '%s%s\n' "$prefix" "${root#"$directory/"}"
+}
+
+check_content_links() {
+  local tree="$1" file link
+  while IFS=: read -r file link; do
+    if [[ ! -f "$tree/${file%/*}/${link#](}" ]]; then
+      say_err "broken link in $file to ${link#](}"
+      return 1
+    fi
+  done < <(cd "$tree" && find . -type f -name '*.md' -exec grep -HoE '\]\(\.\.?/[^)#]+\.md' {} +)
+}
+
+render_agents_block() {
+  local tree="$1" relative="$2" directory="$3" file globs heading=0
+  printf '%s\n\n' '<!-- elelem:start -->'
+  if [[ "$4" == standalone ]]; then printf '# Project Rules\n\n'; fi
+  printf 'Resolve links in this section from %s. Resolve links inside a skill from its SKILL.md directory.\n\n' "$directory"
+  for file in "$tree"/rules/common/*.md; do
+    awk -v rules="$relative/rules/common/" '{
+      while (match($0, /\]\(\.\//)) {
+        printf "%s%s", substr($0, 1, RSTART+1), rules
+        $0=substr($0, RSTART+RLENGTH)
       }
-    }
-    for my $rule (@rules) { s/$rule->[0]/$rule->[1]/g }
-  ' "$file"
-}
-
-# Reports Claude Code tool names still present in installed markdown after the
-# transform ran, which means a substitution above has drifted from the source
-# text. Warns for each hit; returns 1 if any were found.
-# Usage: opencode_report_residue base entries_ref
-#   entries_ref - name of an array variable of manifest-relative paths
-opencode_report_residue() {
-  local base="$1"
-  local entries_ref="$2"
-
-  [[ "$entries_ref" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { echo "opencode_report_residue: invalid entries variable name: $entries_ref" >&2; return 1; }
-
-  local _orr_entries
-  eval "_orr_entries=(\"\${${entries_ref}[@]+\${${entries_ref}[@]}}\")"
-
-  local found=0 entry hits line
-  for entry in "${_orr_entries[@]+"${_orr_entries[@]}"}"; do
-    [[ "$entry" == *.md && -f "$base/$entry" ]] || continue
-    hits="$(grep -nE 'AskUserQuestion|EnterPlanMode|ExitPlanMode|ToolSearch|`Agent`|^Agent[ :]' "$base/$entry" 2>/dev/null)" || true
-    [[ -n "$hits" ]] || continue
-    found=1
-    say_warn "$entry still names a Claude Code tool after substitution:"
-    while IFS= read -r line; do
-      echo "  $line" | cut -c1-160 >&2
-    done <<< "$hits"
+      if (/^#+ /) printf "#"
+      print
+    }' "$file" || return 1
+    printf '\n'
   done
-
-  (( found == 0 ))
+  for file in "$tree"/rules/*/*.md; do
+    [[ "$file" == "$tree"/rules/common/* ]] && continue
+    if (( ! heading )); then
+      printf '## Language Rules\n\nBefore working on a matching file, read and apply every matching rule. Patterns are relative to the project root.\n\n'
+      heading=1
+    fi
+    globs="$(sed -n 's/^globs: *//p' "$file")" || return 1
+    [[ -n "$globs" ]] || { say_err "missing globs in $file"; return 1; }
+    printf -- '- `%s` [%s](%s)\n' "$globs" "${file#"$tree/rules/"}" "$relative/${file#"$tree/"}"
+  done
+  printf '\n%s\n' '<!-- elelem:end -->'
 }
 
-# Verifies the external tools the OpenCode install depends on.
-require_opencode_tools() {
-  command -v jq > /dev/null 2>&1 || { say_err "jq is required to update opencode.json without discarding existing settings. Install jq and re-run."; return 1; }
-  command -v perl > /dev/null 2>&1 || { say_err "perl is required to rewrite tool names for OpenCode. Install perl and re-run."; return 1; }
-}
-
-# Returns the leading path OpenCode should use in opencode.json "instructions"
-# globs for rules installed under base. OpenCode resolves a relative glob by
-# searching up from the working directory to the project root, never against
-# the config directory, so project scope needs a project-relative path and user
-# scope needs one that does not depend on the working directory.
-# Usage: opencode_instruction_prefix base   (prints the prefix, with trailing slash)
-opencode_instruction_prefix() {
-  local base="$1"
-
-  if [[ "$(basename "$base")" == ".opencode" ]]; then
-    printf '.opencode/\n'
-  elif [[ "$base" == "$HOME"/* ]]; then
-    printf '~/%s/\n' "${base#"$HOME"/}"
-  else
-    printf '%s/\n' "$base"
-  fi
-}
-
-# Sets the elelem-owned entries of the "instructions" array in opencode.json.
-# Entries that start with <owned_prefix>rules/ are replaced by the given globs;
-# every other entry and every other key is preserved. Writes through the target
-# path so a symlinked config keeps its symlink, and creates a minimal document
-# when the target does not yet exist. Requires jq.
-# Usage: write_opencode_instructions target owned_prefix [glob ...]
-write_opencode_instructions() {
-  local target="$1"
-  local owned_prefix="$2"
-  shift 2
-  local globs=("$@")
-  local schema="https://opencode.ai/config.json"
-  local filter='.instructions = (((.instructions // []) | map(select((type == "string" and startswith($prefix + "rules/")) | not))) + $ARGS.positional)'
-
-  local tmp
-  tmp="$(mktemp)"
-  if [[ -f "$target" ]]; then
-    if ! jq --arg prefix "$owned_prefix" --args "$filter" \
-      < "$target" -- "${globs[@]+"${globs[@]}"}" > "$tmp"; then
-      rm -f "$tmp"
-      say_err "could not parse '$target' as JSON; leaving it unchanged."
+prepare_guide() {
+  local root="$1" state="$2" kind="$3" temp="$4" operation="$5"
+  local record="$state/$kind.guide" target created=0 content="" old="" before="" after="" relative directory layout=section
+  if [[ "$operation" == install ]]; then
+    target="$(guide_path "$root" "$kind")" || return 1
+    if [[ -f "$record" && "$(head -n 1 "$record")" != "$target" ]]; then
+      say_err "the recorded $kind guide differs from $target. Remove the recorded guide with ./uninstall.sh before changing locations."
       return 1
     fi
   else
-    jq -n --arg schema "$schema" --arg prefix "$owned_prefix" --args \
-      "{\"\$schema\": \$schema} | $filter" \
-      -- "${globs[@]+"${globs[@]}"}" > "$tmp"
+    target="$(head -n 1 "$record")" || return 1
   fi
-  cat "$tmp" > "$target"
-  rm -f "$tmp"
-}
-
-# Removes the elelem-owned entries from opencode.json's "instructions" array,
-# and deletes the file when that leaves nothing but the minimal document this
-# installer would have created. A missing file is not an error.
-# Usage: remove_opencode_instructions target owned_prefix
-remove_opencode_instructions() {
-  local target="$1"
-  local owned_prefix="$2"
-
-  [[ -f "$target" ]] || return 0
-  write_opencode_instructions "$target" "$owned_prefix" || return 1
-  if jq -e '. == {"$schema": "https://opencode.ai/config.json", "instructions": []}' < "$target" > /dev/null 2>&1; then
-    rm -f "$target"
+  if [[ -f "$record" ]]; then
+    created="$(sed -n '2p' "$record")" || return 1
+    old="$(tail -n +3 "$record")" || return 1
   fi
-}
-
-# Writes an AGENTS.md index of the installed rule files, grouped by directory.
-# Usage: write_agents_md target entries_ref
-write_agents_md() {
-  local target="$1"
-  local entries_ref="$2"
-
-  [[ "$entries_ref" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || { echo "write_agents_md: invalid entries variable name: $entries_ref" >&2; return 1; }
-
-  local _wam_entries
-  eval "_wam_entries=(\"\${${entries_ref}[@]+\${${entries_ref}[@]}}\")"
-
-  local rule_entries=()
-  local entry
-  for entry in "${_wam_entries[@]+"${_wam_entries[@]}"}"; do
-    [[ "$entry" == rules/*/*.md ]] && rule_entries+=("$entry")
-  done
-
-  {
-    printf '# Project rules\n\n'
-    printf 'The following rule files apply to this project. Each entry links to the installed file relative to this AGENTS.md.\n\n'
-
-    if (( ${#rule_entries[@]} == 0 )); then
-      printf 'No rules are currently installed.\n'
-      return 0
+  [[ "$target" == /*/AGENTS.md && "$target" != *$'\n'* && ! -L "$target" ]] || {
+    say_err "expected a regular AGENTS.md at $target"; return 1
+  }
+  directory="${target%/*}"
+  if [[ "$operation" == install ]]; then
+    if [[ "$kind" == opencode && -f "$SCRIPT_DIR/.elelem-manifest-opencode" &&
+          "$(head -n1 "$SCRIPT_DIR/.elelem-manifest-opencode")" -ef "$directory" ]]; then
+      say_err "an OpenCode installation already owns files in $directory. Use ./uninstall.sh to remove it before installing shared rules."
+      return 1
     fi
-
-    local sorted
-    sorted=$(printf '%s\n' "${rule_entries[@]}" | LC_ALL=C sort)
-
-    local current_group=""
-    local line group heading_initial heading_rest
-    while IFS= read -r line; do
-      group="${line#rules/}"
-      group="${group%%/*}"
-      if [[ "$group" != "$current_group" ]]; then
-        current_group="$group"
-        heading_initial="$(printf '%s' "${group:0:1}" | tr '[:lower:]' '[:upper:]')"
-        heading_rest="${group:1}"
-        printf '\n## %s%s\n\n' "$heading_initial" "$heading_rest"
-      fi
-      printf -- '- [%s](%s)\n' "$line" "$line"
-    done <<< "$sorted"
-  } > "$target"
+    while [[ ! -e "$directory" && -n "$directory" ]]; do directory="${directory%/*}"; done
+    [[ -d "$directory" && -w "$directory" ]] || { say_err "cannot write $target"; return 1; }
+  fi
+  if [[ -e "$target" ]]; then
+    if [[ ! -f "$target" || ! -w "$target" ]] || [[ -n "$(find "$target" ! -perm -200 ! -perm -020 ! -perm -002 -print)" ]]; then
+      say_err "$target is not a writable file"
+      return 1
+    fi
+    cp -p "$target" "$temp/$kind.output" || return 1
+    content="$(cat "$target" && printf x)" || return 1
+    content="${content%x}"
+  else
+    created=1
+  fi
+  if [[ -f "$record" && -e "$target" ]]; then
+    [[ "$old" == *'<!-- elelem:start -->'*'<!-- elelem:end -->' && "$content" == *"$old"* ]] || {
+      say_err "managed section changed in $target. Restore it before retrying."; return 1
+    }
+    before="${content%%"$old"*}"
+    after="${content#*"$old"}"
+    after="${after#$'\n'}"
+  else
+    before="$content"
+  fi
+  if [[ "$before$after" == *'<!-- elelem:'* ]]; then
+    say_err "unrecognised or duplicate elelem section in $target"
+    return 1
+  fi
+  printf '%s' "$before" > "$temp/$kind.output" || return 1
+  if [[ "$operation" == install ]]; then
+    relative="$(relative_agents_path "${target%/*}" "$root")" || return 1
+    directory="\`${target%/*}\`"
+    if [[ "$kind" == project ]]; then directory="the project directory containing this AGENTS.md"; fi
+    if [[ -n "$before" ]]; then printf '\n\n'; fi > "$temp/$kind.block"
+    if [[ -z "$before$after" ]]; then layout=standalone; fi
+    render_agents_block "$temp/tree" "$relative" "$directory" "$layout" >> "$temp/$kind.block" || return 1
+    cat "$temp/$kind.block" >> "$temp/$kind.output" || return 1
+    if [[ "$kind" != opencode && -s "${target%/*}/AGENTS.override.md" ]]; then
+      say_warn "Codex will use ${target%/*}/AGENTS.override.md instead of $target."
+    fi
+  elif [[ -n "$before" && -n "$after" && "$before" != *$'\n' && "$after" != $'\n'* ]]; then
+    printf '\n' >> "$temp/$kind.output" || return 1
+  fi
+  printf '%s' "$after" >> "$temp/$kind.output" || return 1
+  if [[ "$operation" == install && "$kind" == project ]] && (( $(wc -c < "$temp/$kind.output") > 32768 )); then
+    say_err "$target would exceed the default Codex project limit of 32768 bytes. Shorten the guide or select fewer packs."
+    return 1
+  fi
+  printf '%s\n%s\n' "$target" "$created" > "$temp/$kind.guide" || return 1
+  if [[ "$operation" == install ]]; then
+    cat "$temp/$kind.block" >> "$temp/$kind.guide" || return 1
+  fi
 }
 
-# Runs the deterministic OpenCode install sequence for already-resolved
-# selections. Same contract as run_claude_install, plus: tool names in the
-# copied markdown are rewritten for OpenCode, the selected rule globs are
-# merged into $base/opencode.json, and an AGENTS.md index is written unless an
-# AGENTS.md that elelem did not create is already there.
-#
-# opencode.json is deliberately not recorded in the manifest: it holds user
-# settings, so uninstall edits out only the entries this installer added
-# rather than deleting the file.
-#
-# Usage: run_opencode_install base rules_target skills_target manifest_file manifest_ref common_selected_ref lang_selected_ref skills_selected_ref
-run_opencode_install() {
-  local base="$1"
-  local rules_target="$2"
-  local skills_target="$3"
-  local manifest_file="$4"
-  local manifest_ref="$5"
-  local common_selected_ref="$6"
-  local lang_selected_ref="$7"
-
-  require_opencode_tools || exit 1
-
-  _install_content "$rules_target" "$skills_target" "$manifest_ref" "$common_selected_ref" "$lang_selected_ref" "$8" opencode_transform_file
-
-  local _roi_common _roi_lang
-  eval "_roi_common=(\"\${${common_selected_ref}[@]+\${${common_selected_ref}[@]}}\")"
-  eval "_roi_lang=(\"\${${lang_selected_ref}[@]+\${${lang_selected_ref}[@]}}\")"
-
-  local prefix globs=() pick
-  prefix="$(opencode_instruction_prefix "$base")"
-  if (( ${#_roi_common[@]} > 0 )); then
-    globs+=("${prefix}rules/common/*.md")
+apply_agents_changes() {
+  local root="$1" state="$2" temp="$3" operation="$4"
+  shift 4
+  local sources=() targets=() stale=() kind entry target source i dir crc bytes attempted=0
+  if [[ "$operation" == install ]]; then
+    while read -r crc bytes entry; do
+      sources+=("$temp/tree/$entry")
+      targets+=("$root/$entry")
+    done < <(tail -n +2 "$temp/files")
   fi
-  for pick in "${_roi_lang[@]+"${_roi_lang[@]}"}"; do
-    globs+=("${prefix}rules/$pick/*.md")
+  for kind in "$@"; do
+    target="$(head -n 1 "$temp/$kind.guide")" || return 1
+    source="$temp/$kind.output"
+    if [[ "$operation" != install && ! -s "$source" && "$(sed -n '2p' "$temp/$kind.guide")" == 1 ]]; then
+      source=""
+    fi
+    targets+=("$target" "$state/$kind.guide")
+    sources+=("$source")
+    if [[ "$operation" == install ]]; then sources+=("$temp/$kind.guide"); else sources+=(""); fi
   done
-
-  if write_opencode_instructions "$base/opencode.json" "$prefix" "${globs[@]+"${globs[@]}"}"; then
-    say_ok "updated: $base/opencode.json"
-  else
-    say_warn "opencode.json was not updated; add these to its \"instructions\" yourself: ${globs[*]+"${globs[*]}"}"
+  if [[ "$operation" != detach ]]; then
+    if [[ -f "$state/files" ]]; then
+      while read -r crc bytes entry; do
+        [[ ! -e "$temp/tree/$entry" ]] || continue
+        targets+=("$root/$entry")
+        sources+=("")
+        stale+=("${entry%/*}")
+      done < <(tail -n +2 "$state/files")
+    fi
+    targets+=("$state/files")
+    if [[ "$operation" == install ]]; then sources+=("$temp/files"); else sources+=(""); fi
   fi
 
-  if [[ ! -e "$base/AGENTS.md" ]] || manifest_lists_entry "$manifest_file" "$base" "AGENTS.md"; then
-    write_agents_md "$base/AGENTS.md" "$manifest_ref"
-    eval "${manifest_ref}+=(\"AGENTS.md\")"
-    say_ok "wrote: $base/AGENTS.md"
-  else
-    say_warn "$base/AGENTS.md already exists and was not written by elelem; leaving it alone."
+  printf '%s\n' "${targets[@]}" > "$temp/targets" || return 1
+  for ((i=0; i<${#targets[@]}; i++)); do
+    target="${targets[$i]}"
+    source="${sources[$i]}"
+    if [[ -f "$target" ]]; then
+      cp -p "$target" "$temp/backup.$i" || break
+    fi
+    attempted=$((i+1))
+    if [[ -n "$source" ]]; then
+      mkdir -p "${target%/*}" && mv -f "$source" "$target" || break
+    else
+      rm -f "$target" || break
+    fi
+  done
+  if (( i < ${#targets[@]} )); then
+    say_err "could not update $target. Restoring the previous selection."
+    local failed=0
+    i=$attempted
+    while (( i > 0 )); do
+      i=$((i-1))
+      target="${targets[$i]}"
+      if [[ -f "$temp/backup.$i" ]]; then
+        mv -f "$temp/backup.$i" "$target" || failed=1
+      else
+        rm -f "$target" || failed=1
+      fi
+    done
+    if (( failed )); then
+      trap - EXIT
+      say_err "could not restore every file. Recovery copies and target paths remain in $temp."
+    fi
+    return 1
   fi
-
-  opencode_report_residue "$base" "$manifest_ref" || say_warn "some installed files still name Claude Code tools; the substitution table in install.sh needs updating."
-
-  prune_stale_manifest_entries "$manifest_file" "$base" "$manifest_ref"
-  write_manifest "$manifest_file" "$base" "$manifest_ref"
+  for dir in "${stale[@]+"${stale[@]}"}"; do
+    dir="$root/$dir"
+    while [[ "$dir" != "$root" ]] && rmdir "$dir" 2>/dev/null; do dir="${dir%/*}"; done
+  done
+  if [[ "$operation" == remove ]]; then rmdir "$state" || return 1; fi
+  say_ok "updated $root"
 }
 
-# ---------------------------------------------------------------------------
-# Interactive main body - guarded so this file is sourceable
-# ---------------------------------------------------------------------------
 
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+run_agents_install() (
+  local root="$1" requested="$2" temp state kind entry target
+  local installed=() guides=()
+  state="$(agents_state_dir "$root")" || exit 1
+  check_agents_files "$root" "$state" || exit 1
+  temp="$(mktemp -d)" || exit 1
+  trap "rm -rf $(printf '%q' "$temp")" EXIT
+  _install_content "$temp/tree/rules" "$temp/tree/skills" installed "$3" "$4" "$5" > /dev/null || exit 1
+  check_content_links "$temp/tree" || exit 1
+  printf '%s\n' "$root" > "$temp/files" || exit 1
+  for entry in "${installed[@]}"; do
+    validate_agents_file "$root" "$entry" || exit 1
+    if [[ -e "$root/$entry" ]] && ! cut -d ' ' -f3- "$state/files" 2>/dev/null | grep -Fx "$entry" >/dev/null; then
+      say_err "unmanaged file $root/$entry. Move it aside before installing."
+      exit 1
+    fi
+  done
+  (cd "$temp/tree" && cksum "${installed[@]}") >> "$temp/files" || exit 1
+  for kind in project codex opencode; do
+    if [[ "$kind" == "$requested" || -f "$state/$kind.guide" || ( "$requested" == both && "$kind" != project ) ]]; then
+      prepare_guide "$root" "$state" "$kind" "$temp" install || exit 1
+      guides+=("$kind")
+    fi
+  done
+  local paths=() path
+  for kind in "${guides[@]}"; do
+    target="$(head -n 1 "$temp/$kind.guide")" || exit 1
+    for path in "${paths[@]+"${paths[@]}"}"; do
+      if [[ "$path" == "$target" || "$path" -ef "$target" ]]; then
+        say_err "the selected guides share the same path at $target"
+        exit 1
+      fi
+    done
+    paths+=("$target")
+  done
+  apply_agents_changes "$root" "$state" "$temp" install "${guides[@]}" || exit 1
+)
 
-  if ! { : >/dev/tty; } 2>/dev/null; then
-    say_err "this script requires an interactive terminal (/dev/tty is not accessible)."
-    exit 1
-  fi
-
+install_main() {
   if [[ ! -d "$RULES_SOURCE/common" ]]; then
     say_err "$RULES_SOURCE/common does not exist"
     exit 1
@@ -868,7 +863,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   say_step "elelem installer"
   echo
   echo "Which harness do you want to install for?"
-  harness_items=("Claude Code" "OpenCode")
+  harness_items=("Claude Code" "Codex" "OpenCode" "Codex and OpenCode")
   singleselect harness_choice harness_items 0
 
   case "$harness_choice" in
@@ -877,11 +872,9 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
       harness_project_suffix=".claude"
       manifest_file="$SCRIPT_DIR/.elelem-manifest-claude"
       ;;
-    "OpenCode")
-      require_opencode_tools || exit 1
-      harness_user_base="$HOME/.config/opencode"
-      harness_project_suffix=".opencode"
-      manifest_file="$SCRIPT_DIR/.elelem-manifest-opencode"
+    Codex|OpenCode|"Codex and OpenCode")
+      harness_user_base="$HOME/.agents"
+      harness_project_suffix=".agents"
       ;;
     *)
       say_err "unrecognised harness selection: $harness_choice"
@@ -890,7 +883,11 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   esac
 
   echo
-  resolve_install_base base "$harness_user_base" "$harness_project_suffix"
+  local install_scope
+  resolve_install_base base "$harness_user_base" "$harness_project_suffix" install_scope || return 1
+  if [[ "$harness_choice" != "Claude Code" ]]; then
+    base="$(physical_directory "${base%/*}")/.agents" || return 1
+  fi
 
   rules_target="$base/rules"
   skills_target="$base/skills"
@@ -914,8 +911,8 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
       lang_defaults+=(0)
     done
     echo
-    if [[ "$harness_choice" == "OpenCode" ]]; then
-      say_info "OpenCode loads selected language packs in every session (no path-based activation)."
+    if [[ "$harness_choice" != "Claude Code" ]]; then
+      say_info "Codex and OpenCode share selections here. AGENTS.md directs the agent to read matching language rules."
     fi
     say_step "Language packs to install (none selected by default):"
     multiselect lang_selected lang_dirs lang_defaults
@@ -939,21 +936,31 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     say_info "No skills found in $SKILLS_SOURCE (skipping skills install)."
   fi
 
-  if [[ "$harness_choice" == "OpenCode" ]]; then
-    run_opencode_install "$base" "$rules_target" "$skills_target" "$manifest_file" manifest_entries common_selected lang_selected skills_selected
-  else
+  if [[ "$harness_choice" == "Claude Code" ]]; then
     run_claude_install "$base" "$rules_target" "$skills_target" "$manifest_file" manifest_entries common_selected lang_selected skills_selected
+    echo "Verify rules inside Claude Code with: /memory"
+  else
+    local requested=project
+    if [[ "$install_scope" == user ]]; then
+      case "$harness_choice" in
+        Codex) requested=codex ;;
+        OpenCode) requested=opencode ;;
+        *) requested=both ;;
+      esac
+    fi
+    run_agents_install "$base" "$requested" common_selected lang_selected skills_selected || return 1
   fi
-
-  echo
   say_ok "Done."
   echo "Rules:  $rules_target"
   echo "Skills: $skills_target"
-  if [[ "$harness_choice" == "OpenCode" ]]; then
-    echo "Config: $base/opencode.json"
-    echo
-    say_warn "OpenCode also reads ~/.claude/ as a fallback. If you have installed elelem for Claude Code too, set OPENCODE_DISABLE_CLAUDE_CODE=1 in your shell so OpenCode does not load the Claude-named copies alongside these."
-  else
-    echo "Verify rules inside Claude Code with: /memory"
+}
+
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+
+  if ! { : >/dev/tty; } 2>/dev/null; then
+    say_err "this script requires an interactive terminal (/dev/tty is not accessible)."
+    exit 1
   fi
+
+  install_main
 fi

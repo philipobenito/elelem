@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-#
-# Removes the elelem installs by reading the manifest files written by install.sh
-# (.elelem-manifest-claude and .elelem-manifest-opencode, whichever exist).
-#
-# For each manifest the script builds a removal plan (files to delete and empty directories to
-# prune), shows it to the user, and executes it after a final confirmation.
-#
-# No CLI flags. No dry-run mode. Run from anywhere; the script is
-# self-contained via SCRIPT_DIR resolution.
-#
 
 set -euo pipefail
 
@@ -209,13 +199,8 @@ uninstall_manifest() {
     say_info "  (already gone): $_g"
   done
 
-  local is_opencode=0 opencode_prefix=""
   if [[ "$(basename "$manifest_file")" == ".elelem-manifest-opencode" ]]; then
-    is_opencode=1
-    opencode_prefix="$(opencode_instruction_prefix "$manifest_base")"
-    if [[ -f "$manifest_base/opencode.json" ]]; then
-      say_info "  edit: opencode.json (remove the \"${opencode_prefix}rules/...\" instructions; nothing else is touched)"
-    fi
+    say_warn "OpenCode settings will be left untouched. Check $manifest_base/opencode.json for unused rule globs after removal."
   fi
 
   local combined_entries=()
@@ -255,22 +240,61 @@ uninstall_manifest() {
 
   prune_empty_dirs all_dirs
 
-  if (( is_opencode )); then
-    if command -v jq > /dev/null 2>&1; then
-      remove_opencode_instructions "$manifest_base/opencode.json" "$opencode_prefix" \
-        || say_warn "could not edit $manifest_base/opencode.json; remove the \"${opencode_prefix}rules/...\" instructions yourself."
-    elif [[ -f "$manifest_base/opencode.json" ]]; then
-      say_warn "jq is not installed, so $manifest_base/opencode.json was left as is; remove the \"${opencode_prefix}rules/...\" instructions yourself."
-    fi
-  fi
-
   rm -f "$manifest_file"
   say_ok "removed $(basename "$manifest_file")"
 }
 
-# ---------------------------------------------------------------------------
-# Main body - guarded so this file is sourceable for testing
-# ---------------------------------------------------------------------------
+uninstall_agents_guide() (
+  local state="$1" kind="$2" root target temp entry last=1 other
+  local confirm_items=("Proceed with removal") confirm_defaults=(0) confirm_selected=()
+  root="$(head -n 1 "$state/files")" || exit 1
+  target="$(head -n 1 "$state/$kind.guide")" || exit 1
+  for other in "$state"/*.guide; do
+    if [[ "$other" != "$state/$kind.guide" ]]; then last=0; fi
+  done
+  say_step "Planned removal for $kind"
+  say_info "Remove the elelem section from $target"
+  if (( last )); then
+    say_info "Remove installed files from $root and prune empty directories"
+    while read -r _ _ entry; do
+      say_info "  $entry"
+    done < <(tail -n +2 "$state/files")
+  else
+    say_info "Keep shared files in $root for the other guide."
+  fi
+  multiselect confirm_selected confirm_items confirm_defaults || exit 1
+  (( ${#confirm_selected[@]} > 0 )) || exit 0
+  temp="$(mktemp -d)" || exit 1
+  trap "rm -rf $(printf '%q' "$temp")" EXIT
+  check_agents_files "$root" "$state" || exit 1
+  prepare_guide "$root" "$state" "$kind" "$temp" remove || exit 1
+  local operation=detach
+  if (( last )); then operation=remove; fi
+  apply_agents_changes "$root" "$state" "$temp" "$operation" "$kind" || exit 1
+)
+
+uninstall_main() {
+  local manifest_file record kind state found_any=0
+  for record in "$SCRIPT_DIR"/.elelem-manifests/*/*.guide; do
+    [[ -f "$record" ]] || continue
+    state="${record%/*}"
+    kind="$(basename "$record" .guide)"
+    found_any=1
+    uninstall_agents_guide "$state" "$kind" || return 1
+  done
+  for manifest_file in "$SCRIPT_DIR/.elelem-manifest-claude" "$SCRIPT_DIR/.elelem-manifest-opencode"; do
+    [[ -f "$manifest_file" ]] || continue
+    found_any=1
+    uninstall_manifest "$manifest_file" || return 1
+    echo
+  done
+
+  if (( found_any == 0 )); then
+    say_info "Nothing to uninstall."
+    return 0
+  fi
+  say_ok "Done."
+}
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
 
@@ -279,18 +303,5 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     exit 1
   fi
 
-  found_any=0
-  for manifest_file in "$SCRIPT_DIR/.elelem-manifest-claude" "$SCRIPT_DIR/.elelem-manifest-opencode"; do
-    [[ -f "$manifest_file" ]] || continue
-    found_any=1
-    uninstall_manifest "$manifest_file" || true
-    echo
-  done
-
-  if (( found_any == 0 )); then
-    say_info "Nothing to uninstall."
-    exit 0
-  fi
-
-  say_ok "Done."
+  uninstall_main
 fi

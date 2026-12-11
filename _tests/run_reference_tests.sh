@@ -127,41 +127,6 @@ find_uncited_shared_files() {
   done < <(find "$root/skills/_shared" -maxdepth 1 -type f -name '*.md' 2>/dev/null)
 }
 
-test_resolve_reference_uses_citing_files_own_directory_not_cwd() {
-  local name="resolve_reference_uses_citing_files_own_directory_not_cwd"
-  local base resolved
-  base="$(mktemp -d)"
-  trap "rm -rf '$base'" RETURN
-
-  mkdir -p "$base/skills/alpha" "$base/rules/common"
-  touch "$base/rules/common/testing.md"
-
-  resolved="$(_resolve_reference "$base/skills/alpha/SKILL.md" "../../rules/common/testing.md")"
-
-  if [[ "$resolved" == "$base/rules/common/testing.md" ]]; then
-    _pass "$name"
-  else
-    _fail "$name" "expected $base/rules/common/testing.md, got '$resolved'"
-  fi
-}
-
-test_resolve_reference_normalises_a_reference_whose_target_is_missing() {
-  local name="resolve_reference_normalises_a_reference_whose_target_is_missing"
-  local base resolved
-  base="$(mktemp -d)"
-  trap "rm -rf '$base'" RETURN
-
-  mkdir -p "$base/skills/alpha"
-
-  resolved="$(_resolve_reference "$base/skills/alpha/SKILL.md" "../../rules/common/absent.md")"
-
-  if [[ "$resolved" == "$base/rules/common/absent.md" ]]; then
-    _pass "$name"
-  else
-    _fail "$name" "expected $base/rules/common/absent.md, got '$resolved'"
-  fi
-}
-
 test_broken_dot_relative_reference_is_reported() {
   local name="broken_dot_relative_reference_is_reported"
   local root result
@@ -289,8 +254,41 @@ $matches"
   fi
 }
 
-test_resolve_reference_uses_citing_files_own_directory_not_cwd
-test_resolve_reference_normalises_a_reference_whose_target_is_missing
+test_skills_are_portable_without_installer_rewrites() {
+  local name="skills_are_portable_without_installer_rewrites"
+  local matches
+  matches="$(grep -rEn 'AskUserQuestion|EnterPlanMode|ExitPlanMode|ToolSearch|`(Agent|Workflow)`|^Agent:|subagent_type:|opencode models' "$REPO_ROOT/skills" "$REPO_ROOT/rules" || true)"
+  if [[ -n "$matches" ]]; then
+    _fail "$name" "harness-specific calls in shared content: $matches"
+  else
+    _pass "$name"
+  fi
+}
+
+test_optional_skills_are_referenced_by_name() {
+  local name="optional_skills_are_referenced_by_name"
+  local matches
+  matches="$(grep -rEn '\.\./[^ )]*SKILL\.md' "$REPO_ROOT/rules" "$REPO_ROOT/skills" || true)"
+  if [[ -n "$matches" ]]; then
+    _fail "$name" "links break when a skill is deselected: $matches"
+  else
+    _pass "$name"
+  fi
+}
+
+test_opencode_agent_switch_uses_current_shortcut() {
+  local name="opencode_agent_switch_uses_current_shortcut"
+  local dialogue="$REPO_ROOT/skills/design-dialogue/SKILL.md"
+  if grep -qF '/agents' "$dialogue" && grep -qF 'Shift+Tab' "$dialogue"; then
+    _pass "$name"
+  else
+    _fail "$name" "missing OpenCode agent switch instructions"
+  fi
+}
+
+test_opencode_agent_switch_uses_current_shortcut
+test_skills_are_portable_without_installer_rewrites
+test_optional_skills_are_referenced_by_name
 test_broken_dot_relative_reference_is_reported
 test_valid_dot_relative_reference_is_not_reported
 test_uncited_shared_file_is_reported

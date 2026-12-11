@@ -10,5 +10,5 @@ When the available facts settle the question, explain how the conclusion follows
 For completed work, check the outcome the user asked for. Read the revised passage to check a wording change. Exercise the reported failure conditions to check a fix. Run any checks the project requires.
 
 - **Command results:** Read the exit status and the output that bears on the claim. For tests, confirm which cases ran, failed or were skipped. Report the result for the cases that ran.
-- **Regression coverage:** Use the observations from [the TDD cycle](../work-tdd/SKILL.md#run-the-cycle): the test failed for the reported reason without the fix and passes with it.
+- **Regression coverage:** Use the observations from **Run the Cycle** in `work-tdd`: the test failed for the reported reason without the fix and passes with it.
 - **Requirements:** Compare each acceptance criterion with the evidence for it before reporting the whole request complete. Name any unmet or unverified criterion.

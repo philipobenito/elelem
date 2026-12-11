@@ -16,6 +16,6 @@ Choose an example from the requirement or reported failure. Use an existing test
 
 If the example already passes, check whether the requirement is already met or the example misses the problem. If you wrote the production change first, run the behaviour test without that change and observe the expected failure before restoring it.
 
-Make the smallest change that delivers the behaviour. Run the test, keep the suite passing through refactoring, then review what the tests protect. Use [work-tdd](../../skills/work-tdd/SKILL.md) for the cycle and the final test review.
+Make the smallest change that delivers the behaviour. Run the test, keep the suite passing through refactoring, then review what the tests protect. When installed, use `work-tdd` for the cycle and the final test review.
 
 Get explicit approval before skipping TDD for a throwaway prototype, generated code or a configuration file. If the project provides no test framework for the affected files and prescribes a verification command instead, run that command. For a scoped override, follow [the workflow rules](./workflow.md#waiving-a-gate).

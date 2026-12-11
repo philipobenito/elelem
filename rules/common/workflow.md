@@ -4,9 +4,9 @@
 
 The user **MUST** approve the design before implementation begins, including project scaffolding. Approval covers the work described in that design.
 
-When the user asks to implement or resume work from a ticket or specification, use [design recovery](../../skills/design-recovery/SKILL.md) to identify the design and confirm the scope against the current code. A design the user wrote or previously approved counts as approved.
+When the user asks to implement or resume work from a ticket or specification, use `design-recovery` when available to identify the design and confirm the scope against the current code. A design the user wrote or previously approved counts as approved.
 
-For a bug, use [debug investigation](../../skills/debug-investigation/SKILL.md). The user's approval of the proposed fix is design approval. If the investigation calls for a redesign, use the design threshold below.
+For a bug, follow the [debugging rules](./debugging.md) and use `debug-investigation` when available. The user's approval of the proposed fix is design approval. If the investigation calls for a redesign, use the design threshold below.
 
 ## The Design Threshold
 
@@ -16,7 +16,9 @@ Read the affected code. Present the design directly in conversation when all thr
 2. The change introduces no endpoint, export, event, contract, configuration key or component.
 3. A short statement can identify what will change, where and how the user can tell it meets the request.
 
-Ask the user to approve that statement. Otherwise, use [design dialogue](../../skills/design-dialogue/SKILL.md), or agree the design in conversation if the skill is unavailable.
+Ask the user to approve that statement. Otherwise, use `design-dialogue`, or agree the design in conversation if the skill is unavailable.
+
+Use the skills available in this session. If a required skill is missing, follow the same requirements in conversation where possible. If a gate cannot be met, report the missing skill and pause the affected work.
 
 ## Waiving a Gate
 
